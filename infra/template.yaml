@@ -175,8 +175,8 @@ Resources:
             Enabled: true
 
 Outputs:
-  ApiEndpoint:
-    Description: Base URL for the Fog Mode HTTP API
+  ApiBaseUrl:
+    Description: Base URL for the Fog Mode HTTP API (set as NEXT_PUBLIC_API_URL in AWS Amplify)
     Value: !Sub "https://${FogModeApi}.execute-api.${AWS::Region}.amazonaws.com/prod"
   TripsTableName:
     Description: DynamoDB table storing monitored trips
