@@ -21,6 +21,24 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+
+def _load_dotenv(env_path: Path = PROJECT_ROOT / ".env") -> None:
+    """Load key=value pairs from repo-root .env without overriding existing env vars."""
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+_load_dotenv()
+
 from backend.scripts.seed_fallbacks import seed_fallbacks  # noqa: E402
 from backend.src.handlers import (  # noqa: E402
     CORS_HEADERS,
@@ -178,7 +196,9 @@ def main() -> int:
     service = build_local_service()
     server = ThreadingHTTPServer((args.host, args.port), make_handler_class(service))
     mode = "LOCAL IN-MEMORY" if os.environ.get("LOCAL_MODE", "1") != "0" else "AWS"
+    live_src = "RailRadar (API key loaded)" if os.environ.get("RAILRADAR_API_KEY") else "Lokox public fallback"
     print(f"Fog Mode API ({mode}) listening on http://{args.host}:{args.port}")
+    print(f"Live telemetry provider: {live_src}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

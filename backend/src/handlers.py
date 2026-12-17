@@ -166,6 +166,7 @@ class FogModeService:
                 "last_notified_state": evaluation.notification.new_notified_state.value,
                 "margin_mins": round(evaluation.margin_mins, 2),
                 "telemetry_confidence": evaluation.telemetry_confidence.value,
+                "data_source": snapshot.data_source,
                 "last_evaluation": evaluation.to_dict(),
                 "last_telemetry": snapshot.to_dict(),
                 "last_updated_at": now_iso,
@@ -247,6 +248,7 @@ class FogModeService:
             "trip": persisted,
             "evaluation": evaluation.to_dict(),
             "telemetry": snapshot.to_dict(),
+            "data_source": snapshot.data_source,
             "alert": alert_result,
             "subscription": subscription,
         }
@@ -255,10 +257,13 @@ class FogModeService:
         trip = self.repo.get_trip(trip_id)
         if not trip:
             return None
+        last_tel = trip.get("last_telemetry") or {}
         return {
             "trip": trip,
             "evaluation": trip.get("last_evaluation"),
-            "telemetry": trip.get("last_telemetry"),
+            "telemetry": last_tel,
+            "data_source": trip.get("data_source")
+            or last_tel.get("data_source", "REPLAY_SIMULATION"),
         }
 
     def step_trip(
@@ -311,6 +316,7 @@ class FogModeService:
             "trip": persisted,
             "evaluation": evaluation.to_dict(),
             "telemetry": snapshot.to_dict(),
+            "data_source": snapshot.data_source,
             "alert": alert_result,
         }
 

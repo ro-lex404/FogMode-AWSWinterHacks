@@ -3,19 +3,23 @@
 from __future__ import annotations
 
 import json
+import os
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Mapping, Optional
+from typing import Any, Callable, Literal, Mapping, Optional
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 DEFAULT_REPLAY_DATA_PATH = (
     Path(__file__).resolve().parent.parent / "data" / "replay_scenarios.json"
 )
-DEFAULT_LIVE_BASE_URL = "https://loko.devh.in/api/v1/trains"
+RAILRADAR_BASE_URL = "https://api.railradar.in/v1/trains"
+LOKOX_LIVE_STATUS_URL = "https://lokox.devh.in/api/v1/train/live/status"
 DEFAULT_LIVE_TIMEOUT_SECS = 4.0
+
+DataSourceType = Literal["LIVE_API", "REPLAY_SIMULATION", "FALLBACK_CACHE"]
 
 
 @dataclass(frozen=True)
@@ -23,7 +27,8 @@ class TelemetrySnapshot:
     train_number: str
     reported_delay_mins: float
     last_ping_timestamp: datetime
-    source: str  # "REPLAY" | "LIVE" | "LIVE_FALLBACK_CACHE" | "LIVE_FALLBACK_REPLAY"
+    source: str  # Granular provider label ("REPLAY" | "LIVE_RAILRADAR" | "LIVE_LOKOX" | "LIVE_FALLBACK_CACHE" | "LIVE_FALLBACK_REPLAY")
+    data_source: DataSourceType = "REPLAY_SIMULATION"  # Explicit UI/API badge: LIVE_API | REPLAY_SIMULATION | FALLBACK_CACHE
     last_station: str = "Unknown"
     scenario_step: Optional[int] = None
     scenario_name: Optional[str] = None
@@ -36,6 +41,7 @@ class TelemetrySnapshot:
             "reported_delay_mins": round(self.reported_delay_mins, 2),
             "last_ping_timestamp": self.last_ping_timestamp.isoformat(),
             "source": self.source,
+            "data_source": self.data_source,
             "last_station": self.last_station,
             "scenario_step": self.scenario_step,
             "scenario_name": self.scenario_name,
@@ -133,6 +139,7 @@ class ReplayTelemetryProvider(TelemetryProvider):
             reported_delay_mins=float(step_data["reported_delay_mins"]),
             last_ping_timestamp=last_ping,
             source="REPLAY",
+            data_source="REPLAY_SIMULATION",
             last_station=str(step_data.get("last_station", "Unknown")),
             scenario_step=idx,
             scenario_name=str(step_data["name"]),
@@ -141,17 +148,32 @@ class ReplayTelemetryProvider(TelemetryProvider):
         )
 
 
-HttpFetcher = Callable[[str, float], Mapping[str, Any]]
+HttpFetcher = Callable[
+    [str, str, Optional[Mapping[str, str]], Optional[Mapping[str, Any]], float],
+    Mapping[str, Any],
+]
 
 
-def _default_http_fetcher(url: str, timeout_secs: float) -> Mapping[str, Any]:
-    req = Request(
-        url,
-        headers={
-            "Accept": "application/json",
-            "User-Agent": "FogMode-AWSWinterHacks/1.0",
-        },
-    )
+def _default_http_fetcher(
+    method: str,
+    url: str,
+    headers: Optional[Mapping[str, str]],
+    json_body: Optional[Mapping[str, Any]],
+    timeout_secs: float,
+) -> Mapping[str, Any]:
+    req_headers: dict[str, str] = {
+        "Accept": "application/json",
+        "User-Agent": "FogMode-AWSWinterHacks/1.0",
+    }
+    if headers:
+        req_headers.update(headers)
+
+    body_bytes: Optional[bytes] = None
+    if json_body is not None:
+        req_headers["Content-Type"] = "application/json"
+        body_bytes = json.dumps(json_body).encode("utf-8")
+
+    req = Request(url, data=body_bytes, headers=req_headers, method=method.upper())
     with urlopen(req, timeout=timeout_secs) as resp:
         status_code = getattr(resp, "status", 200)
         if status_code >= 400:
@@ -166,22 +188,48 @@ def _parse_live_payload(
     train_number: str,
     payload: Mapping[str, Any],
     ref_now: datetime,
+    *,
+    provider_label: str,
 ) -> TelemetrySnapshot:
+    if payload.get("success") is False:
+        raise ValueError(str(payload.get("error") or "Live telemetry returned success=false"))
+
     data = payload.get("data", payload)
     if not isinstance(data, Mapping):
         raise ValueError("Malformed live telemetry payload")
 
+    current_loc = data.get("currentLocation")
+    if not isinstance(current_loc, Mapping):
+        current_loc = {}
+
+    # 1. Delay in minutes (RailRadar: data.delayMinutes / data.currentLocation.delayMinutes)
     raw_delay = None
-    for key in ("delay_mins", "delay", "late_mins", "reported_delay_mins"):
-        if key in data and data[key] is not None:
-            raw_delay = data[key]
+    for candidate in (
+        data.get("delayMinutes"),
+        current_loc.get("delayMinutes"),
+        data.get("delay_mins"),
+        data.get("delay"),
+        data.get("late_mins"),
+        data.get("delay_minutes"),
+        data.get("reported_delay_mins"),
+    ):
+        if candidate is not None:
+            raw_delay = candidate
             break
     if raw_delay is None:
         raise ValueError("Live telemetry payload missing delay field")
     delay_mins = float(raw_delay)
 
+    # 2. Last updated timestamp (RailRadar: data.lastUpdatedAt)
     raw_ts = None
-    for key in ("last_ping_timestamp", "last_updated", "updated_at", "timestamp"):
+    for key in (
+        "lastUpdatedAt",
+        "last_ping_timestamp",
+        "last_updated",
+        "updated_at",
+        "last_updated_at",
+        "timestamp",
+    ):
         if key in data and data[key]:
             raw_ts = str(data[key])
             break
@@ -192,37 +240,65 @@ def _parse_live_payload(
     else:
         parsed_ts = ref_now
 
-    last_station = str(
-        data.get("last_station")
-        or data.get("current_station")
-        or data.get("station_name")
-        or "Live GPS Feed"
-    )
+    # 3. Current / last station name (RailRadar: data.currentLocation.stationName + stationCode)
+    loc_name = current_loc.get("stationName")
+    loc_code = current_loc.get("stationCode")
+    if loc_name and loc_code:
+        last_station = f"{loc_name} ({loc_code})"
+    elif loc_name:
+        last_station = str(loc_name)
+    else:
+        last_station = str(
+            data.get("last_station")
+            or data.get("current_station")
+            or data.get("current_station_name")
+            or data.get("station_name")
+            or "Live GPS Feed"
+        )
 
     return TelemetrySnapshot(
-        train_number=str(train_number),
+        train_number=str(data.get("trainNumber") or train_number),
         reported_delay_mins=delay_mins,
         last_ping_timestamp=parsed_ts,
-        source="LIVE",
+        source=provider_label,
+        data_source="LIVE_API",
         last_station=last_station,
-        note="Live telemetry fetched successfully.",
+        note=f"Live telemetry fetched from {provider_label}.",
         fallback_used=False,
     )
 
 
 class LiveTelemetryProvider(TelemetryProvider):
-    """Queries public train status endpoint with strict 4s timeout and graceful fallback."""
+    """Queries live train status APIs with strict <=4s timeout and graceful fallback.
+
+    Endpoint selection:
+      1. If `RAILRADAR_API_KEY` is configured:
+         GET https://api.railradar.in/v1/trains/{train_number}/live
+         Header: Authorization: Bearer <RAILRADAR_API_KEY>
+      2. Otherwise (default public live endpoint):
+         POST https://lokox.devh.in/api/v1/train/live/status
+         Body: {"train_number": ..., "date": "YYYY-MM-DD", "provider": "wimt"}
+    """
 
     def __init__(
         self,
-        base_url: str = DEFAULT_LIVE_BASE_URL,
+        *,
+        railradar_api_key: Optional[str] = None,
+        railradar_base_url: str = RAILRADAR_BASE_URL,
+        lokox_url: str = LOKOX_LIVE_STATUS_URL,
         timeout_secs: float = DEFAULT_LIVE_TIMEOUT_SECS,
         fallback_provider: Optional[ReplayTelemetryProvider] = None,
         http_fetcher: Optional[HttpFetcher] = None,
     ) -> None:
         if timeout_secs <= 0 or timeout_secs > 4.0:
             raise ValueError("timeout_secs must be in (0, 4.0] per SPEC.md")
-        self._base_url = base_url.rstrip("/")
+        self._railradar_api_key = (
+            railradar_api_key
+            if railradar_api_key is not None
+            else os.environ.get("RAILRADAR_API_KEY", "").strip()
+        )
+        self._railradar_base_url = railradar_base_url.rstrip("/")
+        self._lokox_url = lokox_url
         self._timeout_secs = float(timeout_secs)
         self._fallback_provider = fallback_provider or ReplayTelemetryProvider()
         self._http_fetcher = http_fetcher or _default_http_fetcher
@@ -240,10 +316,38 @@ class LiveTelemetryProvider(TelemetryProvider):
         if ref_now.tzinfo is None:
             ref_now = ref_now.replace(tzinfo=timezone.utc)
 
-        url = f"{self._base_url}/{train_number}/status"
         try:
-            payload = self._http_fetcher(url, self._timeout_secs)
-            snapshot = _parse_live_payload(train_number, payload, ref_now)
+            if self._railradar_api_key:
+                url = f"{self._railradar_base_url}/{train_number}/live"
+                payload = self._http_fetcher(
+                    "GET",
+                    url,
+                    {"Authorization": f"Bearer {self._railradar_api_key}"},
+                    None,
+                    self._timeout_secs,
+                )
+                provider_label = "LIVE_RAILRADAR"
+            else:
+                body = {
+                    "train_number": str(train_number),
+                    "date": ref_now.strftime("%Y-%m-%d"),
+                    "provider": "wimt",
+                }
+                payload = self._http_fetcher(
+                    "POST",
+                    self._lokox_url,
+                    None,
+                    body,
+                    self._timeout_secs,
+                )
+                provider_label = "LIVE_LOKOX"
+
+            snapshot = _parse_live_payload(
+                train_number,
+                payload,
+                ref_now,
+                provider_label=provider_label,
+            )
             self._cache[str(train_number)] = snapshot
             return snapshot
         except (HTTPError, URLError, TimeoutError, ValueError, OSError, KeyError) as exc:
@@ -271,6 +375,7 @@ class LiveTelemetryProvider(TelemetryProvider):
                 reported_delay_mins=cached.reported_delay_mins,
                 last_ping_timestamp=cached.last_ping_timestamp,
                 source="LIVE_FALLBACK_CACHE",
+                data_source="FALLBACK_CACHE",
                 last_station=cached.last_station,
                 note=f"Live feed unavailable ({reason}); serving cached telemetry.",
                 fallback_used=True,
@@ -287,6 +392,7 @@ class LiveTelemetryProvider(TelemetryProvider):
             reported_delay_mins=replayed.reported_delay_mins,
             last_ping_timestamp=replayed.last_ping_timestamp,
             source="LIVE_FALLBACK_REPLAY",
+            data_source="REPLAY_SIMULATION",
             last_station=replayed.last_station,
             scenario_step=replayed.scenario_step,
             scenario_name=replayed.scenario_name,

@@ -417,14 +417,14 @@ def test_replay_provider_named_scenario_jump():
         provider.resolve_next_step(0, scenario_name="BLIZZARD_X")
 
 
-def test_live_provider_success_cache_and_replay_fallback():
+def test_live_provider_lokox_post_cache_and_replay_fallback():
     now = _dt(8, 0)
-    calls = {"count": 0}
+    calls: list[dict] = []
 
-    def flaky_fetcher(url: str, timeout: float):
+    def flaky_fetcher(method, url, headers, json_body, timeout):
         assert timeout == 4.0
-        calls["count"] += 1
-        if calls["count"] == 1:
+        calls.append({"method": method, "url": url, "headers": headers, "body": json_body})
+        if len(calls) == 1:
             return {
                 "delay_mins": 14,
                 "last_updated": "2026-12-18T07:55:00Z",
@@ -432,11 +432,19 @@ def test_live_provider_success_cache_and_replay_fallback():
             }
         raise URLError("Simulated network outage")
 
-    live = LiveTelemetryProvider(http_fetcher=flaky_fetcher)
+    live = LiveTelemetryProvider(railradar_api_key="", http_fetcher=flaky_fetcher)
 
-    # First call succeeds and populates cache
+    # First call uses Lokox POST with exact payload and populates cache
     s1 = live.get_train_status("12302", now=now)
-    assert s1.source == "LIVE"
+    assert calls[0]["method"] == "POST"
+    assert calls[0]["url"] == "https://lokox.devh.in/api/v1/train/live/status"
+    assert calls[0]["body"] == {
+        "train_number": "12302",
+        "date": "2026-12-18",
+        "provider": "wimt",
+    }
+    assert s1.source == "LIVE_LOKOX"
+    assert s1.data_source == "LIVE_API"
     assert s1.fallback_used is False
     assert s1.reported_delay_mins == 14.0
     assert s1.last_station == "Tundla Jn"
@@ -444,14 +452,45 @@ def test_live_provider_success_cache_and_replay_fallback():
     # Second call fails -> falls back to cached live snapshot (preserving original ping time)
     s2 = live.get_train_status("12302", now=now + timedelta(minutes=30))
     assert s2.source == "LIVE_FALLBACK_CACHE"
+    assert s2.data_source == "FALLBACK_CACHE"
     assert s2.fallback_used is True
     assert s2.last_ping_timestamp == s1.last_ping_timestamp
 
     # Cold cache failure for another train -> falls back to ReplayTelemetryProvider
     s3 = live.get_train_status("12418", now=now, replay_step=1)
     assert s3.source == "LIVE_FALLBACK_REPLAY"
+    assert s3.data_source == "REPLAY_SIMULATION"
     assert s3.fallback_used is True
     assert s3.scenario_name == "FOG_SPIKE"
+
+
+def test_live_provider_railradar_get_with_api_key():
+    now = _dt(8, 0)
+    captured = {}
+    fixture_path = Path(__file__).resolve().parent / "fixtures" / "railradar_sample.json"
+    sample_payload = json.loads(fixture_path.read_text(encoding="utf-8"))
+
+    def railradar_fetcher(method, url, headers, json_body, timeout):
+        captured.update(
+            method=method, url=url, headers=headers, body=json_body, timeout=timeout
+        )
+        return sample_payload
+
+    live = LiveTelemetryProvider(
+        railradar_api_key="rr-test-key", http_fetcher=railradar_fetcher
+    )
+    snap = live.get_train_status("12302", now=now)
+    assert captured["method"] == "GET"
+    assert captured["url"] == "https://api.railradar.in/v1/trains/12302/live"
+    assert captured["headers"] == {"Authorization": "Bearer rr-test-key"}
+    assert captured["body"] is None
+    assert snap.source == "LIVE_RAILRADAR"
+    assert snap.data_source == "LIVE_API"
+    assert snap.reported_delay_mins == 190.0
+    assert snap.last_station == "New Delhi (NDLS)"
+    assert snap.last_ping_timestamp == datetime(
+        2026, 12, 17, 11, 36, 42, tzinfo=timezone(timedelta(hours=5, minutes=30))
+    )
 
 
 def test_live_provider_rejects_timeout_over_4s():

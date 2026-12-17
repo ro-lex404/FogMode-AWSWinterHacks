@@ -3,6 +3,13 @@ Transform: AWS::Serverless-2016-10-31
 Description: >
   Fog Mode — Event-driven two-leg winter train connection monitor (AWS Free Tier Serverless Stack).
 
+Parameters:
+  RailRadarApiKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: Optional RailRadar API key for live train telemetry (leave blank to use Lokox / Replay).
+
 Globals:
   Function:
     Runtime: python3.12
@@ -16,6 +23,7 @@ Globals:
         TRIPS_TABLE_NAME: !Ref FogModeTripsTable
         FALLBACKS_TABLE_NAME: !Ref FogModeFallbacksTable
         SNS_TOPIC_ARN: !Ref FogModeAlertsTopic
+        RAILRADAR_API_KEY: !Ref RailRadarApiKey
 
 Resources:
   # ---------------------------------------------------------------------------

@@ -10,6 +10,8 @@ export type RiskState = "SAFE" | "AT_RISK" | "MISSED";
 
 export type TelemetryConfidence = "HIGH" | "DEGRADED" | "STALE";
 
+export type DataSourceType = "LIVE_API" | "REPLAY_SIMULATION" | "FALLBACK_CACHE";
+
 export type ReplayScenarioName =
   | "NORMAL"
   | "FOG_SPIKE"
@@ -53,7 +55,8 @@ export interface TelemetrySnapshot {
   train_number: string;
   reported_delay_mins: number;
   last_ping_timestamp: string;
-  source: "REPLAY" | "LIVE" | "LIVE_FALLBACK_CACHE" | "LIVE_FALLBACK_REPLAY" | string;
+  source: string;
+  data_source: DataSourceType;
   last_station: string;
   scenario_step: number | null;
   scenario_name: string | null;
@@ -96,6 +99,7 @@ export interface TripApiResponse {
   trip: TripRecord;
   evaluation: EvaluationResult;
   telemetry: TelemetrySnapshot;
+  data_source?: DataSourceType;
   alert?: AlertDispatchResult;
   subscription?: {
     subscribed: boolean;
