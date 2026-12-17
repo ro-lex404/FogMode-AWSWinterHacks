@@ -1,0 +1,55 @@
+{
+  "default_scenario": "winter_fog_corridor",
+  "scenarios": {
+    "winter_fog_corridor": {
+      "description": "Deterministic North India winter fog timeline: Normal -> Creeping Fog -> Telemetry Dropout -> Missed Connection -> Recovery",
+      "steps": [
+        {
+          "step": 0,
+          "name": "NORMAL",
+          "label": "Clear Morning Run",
+          "reported_delay_mins": 5,
+          "ping_age_mins": 3,
+          "last_station": "Aligarh Jn (ALJN)",
+          "note": "Normal winter operations with fresh GPS/NTES telemetry."
+        },
+        {
+          "step": 1,
+          "name": "FOG_SPIKE",
+          "label": "Creeping Fog Delay",
+          "reported_delay_mins": 32,
+          "ping_age_mins": 10,
+          "last_station": "Tundla Jn (TDL)",
+          "note": "Dense fog near Tundla slowing express traffic; connection margin tightening."
+        },
+        {
+          "step": 2,
+          "name": "TELEMETRY_DROPOUT",
+          "label": "Stale Telemetry Dropout",
+          "reported_delay_mins": 38,
+          "ping_age_mins": 48,
+          "last_station": "Etawah Jn (ETW)",
+          "note": "No live ping for 48 minutes in fog belt; staleness penalty applied."
+        },
+        {
+          "step": 3,
+          "name": "MISSED_CONNECTION",
+          "label": "Severe Fog Hold (Missed)",
+          "reported_delay_mins": 75,
+          "ping_age_mins": 28,
+          "last_station": "Phaphund (PHD)",
+          "note": "Extended outer-signal hold due to zero visibility; onward connection unreachable."
+        },
+        {
+          "step": 4,
+          "name": "RECOVERED",
+          "label": "Fog Lifted & Makeup Time",
+          "reported_delay_mins": 8,
+          "ping_age_mins": 4,
+          "last_station": "Panki Dham (PNKD)",
+          "note": "Visibility cleared and train recovered slack time; fresh telemetry confirmed."
+        }
+      ]
+    }
+  }
+}

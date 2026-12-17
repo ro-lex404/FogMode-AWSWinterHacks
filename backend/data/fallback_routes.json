@@ -1,0 +1,122 @@
+[
+  {
+    "route_key": "CNB#BSB",
+    "departure_time": "08:30",
+    "service_name": "22436 Vande Bharat Express",
+    "mode": "TRAIN",
+    "duration_mins": 235,
+    "station_note": "Departs Kanpur Central PF 1; check current-reservation counter."
+  },
+  {
+    "route_key": "CNB#BSB",
+    "departure_time": "10:15",
+    "service_name": "15004 Chauri Chaura Express",
+    "mode": "TRAIN",
+    "duration_mins": 345,
+    "station_note": "Departs Kanpur Central PF 4; unreserved & sleeper coaches available."
+  },
+  {
+    "route_key": "CNB#BSB",
+    "departure_time": "11:00",
+    "service_name": "UPSRTC Janrath AC Seater",
+    "mode": "BUS",
+    "duration_mins": 390,
+    "station_note": "Boards at Jhakarkati ISBT (15 min auto ride from Kanpur Central)."
+  },
+  {
+    "route_key": "CNB#BSB",
+    "departure_time": "13:45",
+    "service_name": "12560 Shiv Ganga Express",
+    "mode": "TRAIN",
+    "duration_mins": 280,
+    "station_note": "Departs Kanpur Central PF 2; high reliability afternoon slot."
+  },
+  {
+    "route_key": "CNB#BSB",
+    "departure_time": "16:20",
+    "service_name": "UPSRTC Volvo Highway Express",
+    "mode": "BUS",
+    "duration_mins": 360,
+    "station_note": "Boards at Jhakarkati ISBT Gate 2; direct via Prayagraj bypass."
+  },
+  {
+    "route_key": "CNB#LKO",
+    "departure_time": "07:45",
+    "service_name": "12004 Swarna Shatabdi Express",
+    "mode": "TRAIN",
+    "duration_mins": 85,
+    "station_note": "Departs Kanpur Central PF 1; fast intercity connector."
+  },
+  {
+    "route_key": "CNB#LKO",
+    "departure_time": "09:10",
+    "service_name": "64206 CNB-LKO MEMU",
+    "mode": "TRAIN",
+    "duration_mins": 110,
+    "station_note": "Departs Kanpur Central PF 6; unreserved tickets at UTS counter."
+  },
+  {
+    "route_key": "CNB#LKO",
+    "departure_time": "10:00",
+    "service_name": "UPSRTC Pink / AC Shuttle",
+    "mode": "BUS",
+    "duration_mins": 120,
+    "station_note": "Boards at Jhakarkati ISBT; departs every 30 mins to Alambagh."
+  },
+  {
+    "route_key": "CNB#LKO",
+    "departure_time": "12:25",
+    "service_name": "12180 LJN Intercity Express",
+    "mode": "TRAIN",
+    "duration_mins": 95,
+    "station_note": "Arrives Lucknow Junction (LJN); short walk to Charbagh Metro."
+  },
+  {
+    "route_key": "CNB#PRYJ",
+    "departure_time": "08:50",
+    "service_name": "12418 Prayagraj Express",
+    "mode": "TRAIN",
+    "duration_mins": 150,
+    "station_note": "Departs Kanpur Central PF 3."
+  },
+  {
+    "route_key": "CNB#PRYJ",
+    "departure_time": "10:40",
+    "service_name": "22416 NDLS-BSB Vande Bharat",
+    "mode": "TRAIN",
+    "duration_mins": 125,
+    "station_note": "Departs Kanpur Central PF 1; chair car only."
+  },
+  {
+    "route_key": "CNB#PRYJ",
+    "departure_time": "12:00",
+    "service_name": "UPSRTC AC Shatabdi Bus",
+    "mode": "BUS",
+    "duration_mins": 210,
+    "station_note": "Boards at Jhakarkati ISBT; drops at Civil Lines Prayagraj."
+  },
+  {
+    "route_key": "NDLS#JAT",
+    "departure_time": "09:00",
+    "service_name": "22439 SVDK Vande Bharat",
+    "mode": "TRAIN",
+    "duration_mins": 420,
+    "station_note": "Departs New Delhi PF 16."
+  },
+  {
+    "route_key": "NDLS#JAT",
+    "departure_time": "11:30",
+    "service_name": "12425 Jammu Rajdhani Relief",
+    "mode": "TRAIN",
+    "duration_mins": 490,
+    "station_note": "Departs New Delhi PF 14."
+  },
+  {
+    "route_key": "NDLS#JAT",
+    "departure_time": "14:00",
+    "service_name": "JKSRTC / HRTC Volvo AC",
+    "mode": "BUS",
+    "duration_mins": 600,
+    "station_note": "Boards at Kashmere Gate ISBT (20 min via Yellow Line Metro)."
+  }
+]
