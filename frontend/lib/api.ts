@@ -1,0 +1,72 @@
+import type {
+  CreateTripPayload,
+  ReplayScenarioName,
+  TelemetryMode,
+  TripApiResponse,
+} from "./types";
+
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
+).replace(/\/+$/, "");
+
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+    cache: "no-store",
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg =
+      typeof data?.error === "string"
+        ? data.error
+        : `Request failed with HTTP ${res.status}`;
+    throw new Error(msg);
+  }
+  return data as T;
+}
+
+export function createTrip(payload: CreateTripPayload): Promise<TripApiResponse> {
+  return requestJson<TripApiResponse>("/trips", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getTrip(tripId: string): Promise<TripApiResponse> {
+  return requestJson<TripApiResponse>(`/trips/${encodeURIComponent(tripId)}`, {
+    method: "GET",
+  });
+}
+
+export function stepTrip(
+  tripId: string,
+  options?: {
+    scenario?: ReplayScenarioName;
+    step?: number;
+    telemetry_mode?: TelemetryMode;
+  }
+): Promise<TripApiResponse> {
+  return requestJson<TripApiResponse>(
+    `/trips/${encodeURIComponent(tripId)}/step`,
+    {
+      method: "POST",
+      body: JSON.stringify(options ?? {}),
+    }
+  );
+}
+
+export function triggerEvaluateAll(): Promise<{
+  evaluated_count: number;
+  notified_count: number;
+  evaluated_at: string;
+}> {
+  return requestJson("/evaluate-all", {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+}

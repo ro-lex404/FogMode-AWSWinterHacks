@@ -1,0 +1,36 @@
+# Environment files (keep templates committed, ignore real secrets)
+.env
+.env.*
+!.env.example
+!.env.local.example
+
+# Python / Pytest
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+
+# Node / Next.js
+node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# AWS SAM / Local infra artifacts
+.aws-sam/
+samconfig.toml
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

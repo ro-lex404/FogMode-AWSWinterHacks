@@ -6,7 +6,7 @@ Description: >
 Globals:
   Function:
     Runtime: python3.12
-    CodeUri: ../backend/
+    CodeUri: ../backend
     Timeout: 15
     MemorySize: 256
     Architectures:
