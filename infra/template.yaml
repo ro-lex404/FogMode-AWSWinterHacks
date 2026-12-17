@@ -1,0 +1,181 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Fog Mode — Event-driven two-leg winter train connection monitor (AWS Free Tier Serverless Stack).
+
+Globals:
+  Function:
+    Runtime: python3.12
+    CodeUri: ../backend/
+    Timeout: 15
+    MemorySize: 256
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        TRIPS_TABLE_NAME: !Ref FogModeTripsTable
+        FALLBACKS_TABLE_NAME: !Ref FogModeFallbacksTable
+        SNS_TOPIC_ARN: !Ref FogModeAlertsTopic
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # HTTP API Gateway (with permissive CORS for Next.js / Amplify frontend)
+  # ---------------------------------------------------------------------------
+  FogModeApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: prod
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+
+  # ---------------------------------------------------------------------------
+  # DynamoDB Tables (PAY_PER_REQUEST for AWS Free Tier)
+  # ---------------------------------------------------------------------------
+  FogModeTripsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-FogModeTrips"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: trip_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: trip_id
+          KeyType: HASH
+
+  FogModeFallbacksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-FogModeFallbacks"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: route_key
+          AttributeType: S
+        - AttributeName: departure_time
+          AttributeType: S
+      KeySchema:
+        - AttributeName: route_key
+          KeyType: HASH
+        - AttributeName: departure_time
+          KeyType: RANGE
+
+  # ---------------------------------------------------------------------------
+  # Amazon SNS Topic for Risk Transition Alerts
+  # ---------------------------------------------------------------------------
+  FogModeAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${AWS::StackName}-FogModeAlerts"
+      DisplayName: Fog Mode Alerts
+
+  # ---------------------------------------------------------------------------
+  # Lambda Functions
+  # ---------------------------------------------------------------------------
+  CreateTripFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.handlers.create_trip_handler
+      Description: Create a monitored two-leg trip and optionally subscribe email to SNS.
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FogModeTripsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref FogModeFallbacksTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt FogModeAlertsTopic.TopicName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - sns:Subscribe
+              Resource: !Ref FogModeAlertsTopic
+      Events:
+        CreateTripApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /trips
+            Method: POST
+
+  GetTripFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.handlers.get_trip_handler
+      Description: Fetch current risk calculation, margin breakdown, staleness status, and fallbacks.
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref FogModeTripsTable
+      Events:
+        GetTripApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /trips/{trip_id}
+            Method: GET
+
+  StepTripFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.handlers.step_trip_handler
+      Description: Advance replay telemetry step or jump to a fog scenario and evaluate risk.
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FogModeTripsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref FogModeFallbacksTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt FogModeAlertsTopic.TopicName
+      Events:
+        StepTripApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /trips/{trip_id}/step
+            Method: POST
+
+  EvaluateAllFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.handlers.evaluate_all_handler
+      Description: Poll and evaluate all active trips on EventBridge schedule or manual POST.
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FogModeTripsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref FogModeFallbacksTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt FogModeAlertsTopic.TopicName
+      Events:
+        EvaluateAllApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /evaluate-all
+            Method: POST
+        EvaluateAllSchedule:
+          Type: Schedule
+          Properties:
+            Name: !Sub "${AWS::StackName}-EvaluateAllEvery5Mins"
+            Description: Poll active Fog Mode trips every 5 minutes
+            Schedule: rate(5 minutes)
+            Enabled: true
+
+Outputs:
+  ApiEndpoint:
+    Description: Base URL for the Fog Mode HTTP API
+    Value: !Sub "https://${FogModeApi}.execute-api.${AWS::Region}.amazonaws.com/prod"
+  TripsTableName:
+    Description: DynamoDB table storing monitored trips
+    Value: !Ref FogModeTripsTable
+  FallbacksTableName:
+    Description: DynamoDB table storing curated fallback routes
+    Value: !Ref FogModeFallbacksTable
+  AlertsTopicArn:
+    Description: SNS topic ARN for risk transition alerts
+    Value: !Ref FogModeAlertsTopic

@@ -295,6 +295,53 @@ def test_select_reachable_fallbacks_supports_iso_timestamps():
     assert [r.service_name for r in selected] == ["Early Shuttle", "Late Express"]
 
 
+def test_cross_midnight_connection_and_fallback_rollover():
+    # Leg 1 arrives 23:40 Dec 18 with 45-min delay -> effective arrival 00:25 Dec 19
+    # Leg 2 departs 00:50 Dec 19; solo_light buffer = 10 + 10 = 20 min
+    # earliest_reachable_departure = 00:45 Dec 19 -> margin = +5.0 min -> AT_RISK
+    now = _dt(23, 35, day=18)
+    overnight_fallbacks = [
+        FallbackRoute("CNB#BSB", "23:50", "Late Night Express", "TRAIN", 260, "PF 1"),
+        FallbackRoute("CNB#BSB", "00:50", "Midnight Mail", "TRAIN", 270, "PF 3"),
+        FallbackRoute("CNB#BSB", "01:30", "UPSRTC Night Volvo", "BUS", 330, "ISBT"),
+    ]
+    res = evaluate_connection(
+        TripEvaluationInput(
+            leg1_scheduled_arrival=_dt(23, 40, day=18),
+            leg2_scheduled_departure=_dt(0, 50, day=19),
+            leg1_reported_delay_mins=45.0,
+            last_ping_timestamp=now - timedelta(minutes=5),
+            now=now,
+            transfer_profile="solo_light",
+            base_transfer_mins=10.0,
+            route_key="CNB#BSB",
+            candidate_fallbacks=overnight_fallbacks,
+        )
+    )
+    assert res.effective_arrival == _dt(0, 25, day=19)
+    assert res.earliest_reachable_departure == _dt(0, 45, day=19)
+    assert res.margin_mins == pytest.approx(5.0)
+    assert res.risk_state == RiskState.AT_RISK
+    assert [fb.departure_time for fb in res.fallbacks] == ["00:50", "01:30"]
+
+
+def test_pre_midnight_arrival_picks_post_midnight_hhmm_fallbacks():
+    # Earliest reachable departure is 23:55 Dec 18; daily HH:MM fallbacks at 00:50 & 01:20
+    # must roll over to Dec 19 and be selected ahead of 08:30 next morning.
+    overnight_fallbacks = [
+        FallbackRoute("CNB#BSB", "08:30", "Morning Vande Bharat", "TRAIN", 235, "PF 1"),
+        FallbackRoute("CNB#BSB", "00:50", "Midnight Mail", "TRAIN", 270, "PF 3"),
+        FallbackRoute("CNB#BSB", "01:20", "Night Bus", "BUS", 340, "ISBT"),
+    ]
+    selected = select_reachable_fallbacks(
+        RiskState.MISSED,
+        _dt(23, 55, day=18),
+        overnight_fallbacks,
+        route_key="CNB#BSB",
+    )
+    assert [fb.departure_time for fb in selected] == ["00:50", "01:20"]
+
+
 # ---------------------------------------------------------------------------
 # 6. Hybrid Telemetry & End-to-End Replay Timeline
 # ---------------------------------------------------------------------------

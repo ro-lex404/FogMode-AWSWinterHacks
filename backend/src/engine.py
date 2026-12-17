@@ -317,15 +317,23 @@ def _resolve_departure_datetime(
     departure_str: str,
     reference_dt: datetime,
 ) -> datetime:
-    """Parse a fallback departure time ('HH:MM' or ISO-8601) into an aware datetime."""
+    """Parse a fallback departure time ('HH:MM' or ISO-8601) into an aware datetime.
+
+    Daily timetable strings ('HH:MM') that fall earlier than `reference_dt` on the
+    same calendar date roll over to the next service day (+1 day), handling
+    cross-midnight connections cleanly. Explicit ISO-8601 timestamps keep their date.
+    """
     raw = departure_str.strip()
     if len(raw) == 5 and raw[2] == ":":
         hour, minute = int(raw[:2]), int(raw[3:])
-        return datetime.combine(
+        candidate = datetime.combine(
             reference_dt.date(),
             time(hour=hour, minute=minute),
             tzinfo=reference_dt.tzinfo,
         )
+        if candidate < reference_dt:
+            candidate += timedelta(days=1)
+        return candidate
     parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
     if parsed.tzinfo is None:
         return parsed.replace(tzinfo=reference_dt.tzinfo)
