@@ -60,6 +60,37 @@ export function stepTrip(
   );
 }
 
+export interface LiveStationDepartureRow {
+  train_number: string;
+  train_name: string;
+  train_type: string;
+  station_code: string;
+  terminus: string;
+  departure_time: string;
+  platform: string | null;
+  delay_minutes: number | null;
+  status: string;
+  source: "LIVE_DEPARTURE";
+}
+
+export interface StationDeparturesResponse {
+  station_code: string;
+  available: boolean;
+  reason?: string;
+  source?: "LIVE_DEPARTURE";
+  count?: number;
+  departures: LiveStationDepartureRow[];
+}
+
+export function fetchStationDepartures(
+  stationCode: string
+): Promise<StationDeparturesResponse> {
+  return requestJson<StationDeparturesResponse>(
+    `/stations/${encodeURIComponent(stationCode.trim().toUpperCase())}/departures`,
+    { method: "GET" }
+  );
+}
+
 export function triggerEvaluateAll(): Promise<{
   evaluated_count: number;
   notified_count: number;

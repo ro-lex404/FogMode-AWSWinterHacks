@@ -57,3 +57,47 @@ export function istInputTimeToIso(
   const nextDateStr = d.toISOString().slice(0, 10);
   return `${nextDateStr}T${safe}:00+05:30`;
 }
+
+/**
+ * Format minute values cleanly:
+ * - Never renders "-0" or "-0.0"
+ * - Drops trailing ".0" on whole numbers (e.g., 0 -> "0", -197.0 -> "-197", 24.75 -> "24.8")
+ */
+export function formatMins(
+  value: number,
+  options?: { signed?: boolean }
+): string {
+  const rounded = Math.round(value * 10) / 10;
+  const clean = Math.abs(rounded) < 0.05 ? 0 : rounded;
+  const isWhole = Math.abs(clean - Math.round(clean)) < 0.001;
+  const formatted = isWhole ? String(Math.round(clean)) : clean.toFixed(1);
+  if (options?.signed && clean > 0) {
+    return `+${formatted}`;
+  }
+  return formatted;
+}
+
+/** Map internal provider identifiers to human-friendly names. */
+export function formatProviderName(source: string): string {
+  switch (source.toUpperCase()) {
+    case "LIVE_RAILRADAR":
+      return "RailRadar";
+    case "LIVE_LOKOX":
+      return "Lokox";
+    case "LIVE_FALLBACK_CACHE":
+      return "Cached Live Feed";
+    case "LIVE_FALLBACK_REPLAY":
+      return "Simulated Fallback";
+    case "REPLAY":
+      return "Fog Replay";
+    default:
+      return source;
+  }
+}
+
+/** Replace internal provider tags in telemetry note text with human-readable names. */
+export function formatTelemetryNote(note: string): string {
+  return note
+    .replace(/\bLIVE_RAILRADAR\b/g, "RailRadar")
+    .replace(/\bLIVE_LOKOX\b/g, "Lokox");
+}

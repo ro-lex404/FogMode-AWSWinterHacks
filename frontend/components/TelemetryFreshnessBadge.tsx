@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, Database, Radio, ShieldCheck, Wifi } from "lucide-react";
+import { formatProviderName } from "@/lib/time";
 import type {
   DataSourceType,
   TelemetryConfidence,
@@ -18,38 +19,26 @@ const CONFIDENCE_STYLES: Record<
   { container: string; dot: string; label: string }
 > = {
   HIGH: {
-    container: "bg-emerald-950/80 border-emerald-700/60 text-emerald-200",
-    dot: "bg-emerald-400",
+    container: "bg-[#e7f3eb] border-[#9ec5ab] text-[#14532d]",
+    dot: "bg-[#16a34a]",
     label: "Signal Fresh",
   },
   DEGRADED: {
-    container: "bg-amber-950/80 border-amber-600/70 text-amber-200",
-    dot: "bg-amber-400",
+    container: "bg-[#fcf2db] border-[#d4aa5b] text-[#7c3d0b]",
+    dot: "bg-[#d97706]",
     label: "Signal Delayed",
   },
   STALE: {
-    container: "bg-rose-950/80 border-rose-600/80 text-rose-200",
-    dot: "bg-rose-400 animate-pulse",
+    container: "bg-[#fbe7e7] border-[#d69191] text-[#881313]",
+    dot: "bg-[#dc2626] animate-pulse",
     label: "Signal Stale",
   },
 };
 
-const DATA_SOURCE_STYLES: Record<
-  DataSourceType,
-  { badge: string; label: string }
-> = {
-  LIVE_API: {
-    badge: "border-emerald-500/70 bg-emerald-950 text-emerald-200",
-    label: "LIVE_API",
-  },
-  FALLBACK_CACHE: {
-    badge: "border-amber-500/70 bg-amber-950 text-amber-200",
-    label: "FALLBACK_CACHE",
-  },
-  REPLAY_SIMULATION: {
-    badge: "border-sky-600/70 bg-slate-950 text-sky-200",
-    label: "REPLAY_SIMULATION",
-  },
+const DATA_SOURCE_STYLES: Record<DataSourceType, string> = {
+  LIVE_API: "border-[#8ec09f] bg-[#e7f3eb] text-[#14532d]",
+  FALLBACK_CACHE: "border-[#d4aa5b] bg-[#fcf2db] text-[#7c3d0b]",
+  REPLAY_SIMULATION: "border-[#bfb7a8] bg-[#e9e4da] text-[#4b453b]",
 };
 
 export function TelemetryFreshnessBadge({
@@ -60,13 +49,19 @@ export function TelemetryFreshnessBadge({
   const style = CONFIDENCE_STYLES[confidence];
   const dataSource: DataSourceType =
     telemetry.data_source ?? "REPLAY_SIMULATION";
-  const dsStyle = DATA_SOURCE_STYLES[dataSource];
   const roundedAge = Math.round(ageMins);
+
+  const sourceLabel =
+    dataSource === "LIVE_API"
+      ? `Live Feed · ${formatProviderName(telemetry.source)}`
+      : dataSource === "FALLBACK_CACHE"
+      ? "Fallback Cache"
+      : "Replay Simulation";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div
-        className={`inline-flex flex-wrap items-center gap-2 rounded-md border px-3 py-1.5 text-xs ${style.container}`}
+        className={`inline-flex flex-wrap items-center gap-2 rounded-md border px-2.5 py-1 text-xs shadow-[inset_0_1px_2px_rgba(35,30,22,0.08)] ${style.container}`}
       >
         <span className={`h-2 w-2 rounded-full ${style.dot}`} />
         {confidence === "HIGH" ? (
@@ -86,17 +81,17 @@ export function TelemetryFreshnessBadge({
       </div>
 
       <span
-        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-[11px] font-semibold tracking-wide ${dsStyle.badge}`}
-        title={`Data source: ${dataSource} (${telemetry.source})`}
+        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold shadow-[inset_0_1px_2px_rgba(35,30,22,0.08)] ${DATA_SOURCE_STYLES[dataSource]}`}
+        title={`Telemetry source: ${sourceLabel}`}
       >
         {dataSource === "LIVE_API" ? (
-          <Wifi className="h-3.5 w-3.5 text-emerald-400" />
+          <Wifi className="h-3.5 w-3.5 text-[#15803d]" />
         ) : dataSource === "FALLBACK_CACHE" ? (
-          <Database className="h-3.5 w-3.5 text-amber-400" />
+          <Database className="h-3.5 w-3.5 text-[#b45309]" />
         ) : (
-          <Radio className="h-3.5 w-3.5 text-sky-400" />
+          <Radio className="h-3.5 w-3.5 text-[#1b61c6]" />
         )}
-        {dsStyle.label}
+        {sourceLabel}
       </span>
     </div>
   );

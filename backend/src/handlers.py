@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Mapping, Optional
@@ -11,6 +13,8 @@ try:
     from .engine import (
         DEFAULT_BASE_TRANSFER_MINS,
         EvaluationResult,
+        FallbackRoute,
+        RiskState,
         TripEvaluationInput,
         evaluate_connection,
     )
@@ -19,13 +23,18 @@ try:
     from .telemetry import (
         LiveTelemetryProvider,
         ReplayTelemetryProvider,
+        StationDeparture,
+        StationDepartureCache,
         TelemetrySnapshot,
+        fetch_station_departures,
         get_telemetry_provider,
     )
 except ImportError:  # pragma: no cover - flat Lambda import fallback
     from engine import (  # type: ignore[no-redef]
         DEFAULT_BASE_TRANSFER_MINS,
         EvaluationResult,
+        FallbackRoute,
+        RiskState,
         TripEvaluationInput,
         evaluate_connection,
     )
@@ -34,7 +43,10 @@ except ImportError:  # pragma: no cover - flat Lambda import fallback
     from telemetry import (  # type: ignore[no-redef]
         LiveTelemetryProvider,
         ReplayTelemetryProvider,
+        StationDeparture,
+        StationDepartureCache,
         TelemetrySnapshot,
+        fetch_station_departures,
         get_telemetry_provider,
     )
 
@@ -88,6 +100,36 @@ def _get_path_param(event: Mapping[str, Any], name: str) -> Optional[str]:
     return None
 
 
+def _station_departure_to_fallback(
+    dep: StationDeparture,
+    route_key: str,
+) -> FallbackRoute:
+    platform_note = f"Platform {dep.platform}" if dep.platform else "Platform TBA"
+    delay_note = ""
+    if dep.delay_minutes is not None:
+        if dep.delay_minutes > 0:
+            delay_note = f" · +{dep.delay_minutes}m late"
+        elif dep.delay_minutes < 0:
+            delay_note = f" · {abs(dep.delay_minutes)}m early"
+        else:
+            delay_note = " · On time"
+    return FallbackRoute(
+        route_key=route_key,
+        departure_time=dep.expected_departure_time.isoformat(),
+        service_name=f"{dep.train_number} {dep.train_name}",
+        mode="TRAIN",
+        duration_mins=0,
+        station_note=f"{platform_note}{delay_note} · Live status: {dep.status}",
+        source="LIVE_DEPARTURE",
+        platform=dep.platform,
+        delay_minutes=dep.delay_minutes,
+        terminus=dep.terminus,
+        status=dep.status,
+        terminus_mismatch=False,
+        train_number=dep.train_number,
+    )
+
+
 class FogModeService:
     """Orchestrates repository, telemetry, domain engine, and SNS notifications."""
 
@@ -98,12 +140,18 @@ class FogModeService:
         notifier: Optional[AlertNotifier] = None,
         replay_provider: Optional[ReplayTelemetryProvider] = None,
         live_provider: Optional[LiveTelemetryProvider] = None,
+        station_cache: Optional[StationDepartureCache] = None,
+        station_departures_fetcher: Any = None,
     ) -> None:
         self.repo = repository or TripRepository()
         self.notifier = notifier or AlertNotifier()
         self.replay_provider = replay_provider or ReplayTelemetryProvider()
         self.live_provider = live_provider or LiveTelemetryProvider(
             fallback_provider=self.replay_provider
+        )
+        self.station_cache = station_cache or StationDepartureCache()
+        self._station_departures_fetcher = (
+            station_departures_fetcher or fetch_station_departures
         )
 
     def _evaluate_and_persist(
@@ -112,6 +160,7 @@ class FogModeService:
         *,
         now: datetime,
         scenario_name: Optional[str] = None,
+        allow_live_station_lookup: bool = False,
     ) -> tuple[dict[str, Any], EvaluationResult, TelemetrySnapshot, dict[str, Any]]:
         mode = str(trip.get("telemetry_mode", "REPLAY")).upper()
         provider = get_telemetry_provider(
@@ -127,29 +176,57 @@ class FogModeService:
             scenario_name=scenario_name,
         )
 
-        route_key = f"{trip['junction_code']}#{trip['destination_code']}".upper()
-        fallbacks = self.repo.get_fallbacks_for_route(route_key)
+        junction_code = str(trip["junction_code"]).strip().upper()
+        destination_code = str(trip["destination_code"]).strip().upper()
+        route_key = f"{junction_code}#{destination_code}"
+        curated_fallbacks = self.repo.get_fallbacks_for_route(route_key)
+        exclude_trains = (str(trip["leg1_train"]), str(trip["leg2_train"]))
 
-        evaluation = evaluate_connection(
-            TripEvaluationInput(
-                leg1_scheduled_arrival=_parse_iso_dt(
-                    str(trip["leg1_scheduled_arrival"]), "leg1_scheduled_arrival"
-                ),
-                leg2_scheduled_departure=_parse_iso_dt(
-                    str(trip["leg2_scheduled_departure"]), "leg2_scheduled_departure"
-                ),
-                leg1_reported_delay_mins=snapshot.reported_delay_mins,
-                last_ping_timestamp=snapshot.last_ping_timestamp,
-                now=now,
-                transfer_profile=str(trip["transfer_profile"]),
-                base_transfer_mins=float(
-                    trip.get("base_transfer_mins", DEFAULT_BASE_TRANSFER_MINS)
-                ),
-                last_notified_state=trip.get("last_notified_state"),
-                route_key=route_key,
-                candidate_fallbacks=fallbacks,
-            )
+        base_input_kwargs: dict[str, Any] = dict(
+            leg1_scheduled_arrival=_parse_iso_dt(
+                str(trip["leg1_scheduled_arrival"]), "leg1_scheduled_arrival"
+            ),
+            leg2_scheduled_departure=_parse_iso_dt(
+                str(trip["leg2_scheduled_departure"]), "leg2_scheduled_departure"
+            ),
+            leg1_reported_delay_mins=snapshot.reported_delay_mins,
+            last_ping_timestamp=snapshot.last_ping_timestamp,
+            now=now,
+            transfer_profile=str(trip["transfer_profile"]),
+            base_transfer_mins=float(
+                trip.get("base_transfer_mins", DEFAULT_BASE_TRANSFER_MINS)
+            ),
+            last_notified_state=trip.get("last_notified_state"),
+            route_key=route_key,
+            candidate_fallbacks=curated_fallbacks,
+            exclude_train_numbers=exclude_trains,
+            final_destination=destination_code,
         )
+        evaluation = evaluate_connection(TripEvaluationInput(**base_input_kwargs))
+
+        # On-demand live station lookup ONLY in LIVE mode when AT_RISK/MISSED
+        # (never in REPLAY simulator ticks or 5-min EventBridge polls)
+        if (
+            allow_live_station_lookup
+            and mode == "LIVE"
+            and evaluation.risk_state in (RiskState.AT_RISK, RiskState.MISSED)
+        ):
+            live_deps = self._station_departures_fetcher(
+                junction_code,
+                now=now,
+                cache=self.station_cache,
+                on_demand=True,
+            )
+            if live_deps:
+                live_routes = [
+                    _station_departure_to_fallback(dep, route_key) for dep in live_deps
+                ]
+                evaluation = evaluate_connection(
+                    TripEvaluationInput(
+                        live_station_departures=live_routes,
+                        **base_input_kwargs,
+                    )
+                )
 
         alert_result = self.notifier.publish_transition_alert(trip, evaluation)
 
@@ -242,6 +319,7 @@ class FogModeService:
         persisted, evaluation, snapshot, alert_result = self._evaluate_and_persist(
             trip_record,
             now=ref_now,
+            allow_live_station_lookup=True,
         )
 
         return {
@@ -311,6 +389,7 @@ class FogModeService:
             trip,
             now=ref_now,
             scenario_name=scenario_name,
+            allow_live_station_lookup=True,
         )
         return {
             "trip": persisted,
@@ -335,7 +414,9 @@ class FogModeService:
 
         for trip in active_trips:
             persisted, evaluation, _, alert_result = self._evaluate_and_persist(
-                trip, now=ref_now
+                trip,
+                now=ref_now,
+                allow_live_station_lookup=False,
             )
             if evaluation.notification.should_notify:
                 notified_count += 1
@@ -355,6 +436,66 @@ class FogModeService:
             "notified_count": notified_count,
             "evaluated_at": ref_now.isoformat(),
             "results": summaries,
+        }
+
+    def get_station_departures(
+        self,
+        station_code: str,
+        *,
+        now: Optional[datetime] = None,
+    ) -> dict[str, Any]:
+        code = station_code.strip().upper()
+        if not re.fullmatch(r"[A-Z0-9]{2,6}", code):
+            raise ValueError(f"Invalid station_code '{station_code}'")
+
+        ref_now = now or datetime.now(timezone.utc)
+        if ref_now.tzinfo is None:
+            ref_now = ref_now.replace(tzinfo=timezone.utc)
+
+        using_default_fetcher = self._station_departures_fetcher is fetch_station_departures
+        if using_default_fetcher and not os.environ.get("RAILRADAR_API_KEY", "").strip():
+            return {
+                "station_code": code,
+                "available": False,
+                "reason": "Live RailRadar API key is not configured on the backend.",
+                "departures": [],
+            }
+
+        departures = self._station_departures_fetcher(
+            code,
+            now=ref_now,
+            cache=self.station_cache,
+            on_demand=True,
+        )
+        if not departures:
+            return {
+                "station_code": code,
+                "available": False,
+                "reason": "No upcoming live departures returned (or upstream temporarily unavailable).",
+                "departures": [],
+            }
+
+        rows = [
+            {
+                "train_number": dep.train_number,
+                "train_name": dep.train_name,
+                "train_type": dep.train_type,
+                "station_code": dep.station_code,
+                "terminus": dep.terminus,
+                "departure_time": dep.expected_departure_time.isoformat(),
+                "platform": dep.platform,
+                "delay_minutes": dep.delay_minutes,
+                "status": dep.status,
+                "source": "LIVE_DEPARTURE",
+            }
+            for dep in departures
+        ]
+        return {
+            "station_code": code,
+            "available": True,
+            "source": "LIVE_DEPARTURE",
+            "count": len(rows),
+            "departures": rows,
         }
 
 
@@ -432,3 +573,21 @@ def evaluate_all_handler(
     svc = service or _get_service()
     result = svc.evaluate_all_active()
     return _response(200, result)
+
+
+def get_station_departures_handler(
+    event: Mapping[str, Any],
+    context: Any = None,
+    *,
+    service: Optional[FogModeService] = None,
+) -> dict[str, Any]:
+    """Lambda handler for on-demand GET /stations/{station_code}/departures."""
+    svc = service or _get_service()
+    station_code = _get_path_param(event, "station_code")
+    if not station_code:
+        return _response(400, {"error": "Missing path parameter 'station_code'"})
+    try:
+        result = svc.get_station_departures(station_code)
+        return _response(200, result)
+    except ValueError as exc:
+        return _response(400, {"error": str(exc)})

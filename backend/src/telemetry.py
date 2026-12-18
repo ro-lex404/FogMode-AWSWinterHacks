@@ -16,10 +16,39 @@ DEFAULT_REPLAY_DATA_PATH = (
     Path(__file__).resolve().parent.parent / "data" / "replay_scenarios.json"
 )
 RAILRADAR_BASE_URL = "https://api.railradar.in/v1/trains"
+RAILRADAR_STATIONS_BASE_URL = "https://api.railradar.in/v1/stations"
 LOKOX_LIVE_STATUS_URL = "https://lokox.devh.in/api/v1/train/live/status"
 DEFAULT_LIVE_TIMEOUT_SECS = 4.0
+DEFAULT_STATION_CACHE_TTL_SECS = 900  # 15 minutes
+IST = timezone(timedelta(hours=5, minutes=30))
 
 DataSourceType = Literal["LIVE_API", "REPLAY_SIMULATION", "FALLBACK_CACHE"]
+
+
+@dataclass(frozen=True)
+class StationDeparture:
+    train_number: str
+    train_name: str
+    train_type: str
+    station_code: str
+    terminus: str
+    expected_departure_time: datetime
+    platform: Optional[str] = None
+    delay_minutes: Optional[int] = None
+    status: str = "upcoming"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "train_number": self.train_number,
+            "train_name": self.train_name,
+            "train_type": self.train_type,
+            "station_code": self.station_code,
+            "terminus": self.terminus,
+            "expected_departure_time": self.expected_departure_time.isoformat(),
+            "platform": self.platform,
+            "delay_minutes": self.delay_minutes,
+            "status": self.status,
+        }
 
 
 @dataclass(frozen=True)
@@ -415,3 +444,192 @@ def get_telemetry_provider(
             fallback_provider=replay_provider
         )
     raise ValueError(f"Unsupported telemetry_mode '{mode}'. Expected 'REPLAY' or 'LIVE'.")
+
+
+class StationDepartureCache:
+    """15-minute TTL cache per station_code to protect free-tier RailRadar quota."""
+
+    def __init__(self, ttl_secs: int = DEFAULT_STATION_CACHE_TTL_SECS) -> None:
+        self._ttl_secs = max(0, int(ttl_secs))
+        self._store: dict[str, tuple[datetime, list[StationDeparture]]] = {}
+
+    def get(
+        self,
+        station_code: str,
+        *,
+        now: datetime,
+    ) -> Optional[list[StationDeparture]]:
+        key = station_code.strip().upper()
+        entry = self._store.get(key)
+        if entry is None:
+            return None
+        cached_at, departures = entry
+        age_secs = (now - cached_at).total_seconds()
+        if age_secs < self._ttl_secs:
+            return list(departures)
+        self._store.pop(key, None)
+        return None
+
+    def set(
+        self,
+        station_code: str,
+        departures: list[StationDeparture],
+        *,
+        now: datetime,
+    ) -> None:
+        key = station_code.strip().upper()
+        self._store[key] = (now, list(departures))
+
+    def clear(self) -> None:
+        self._store.clear()
+
+
+_DEFAULT_STATION_CACHE = StationDepartureCache()
+
+
+def _parse_ist_datetime(raw_value: Any) -> Optional[datetime]:
+    if not raw_value or not isinstance(raw_value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(raw_value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=IST)
+    return parsed.astimezone(IST)
+
+
+def _parse_station_departures_payload(
+    station_code: str,
+    payload: Mapping[str, Any],
+) -> list[StationDeparture]:
+    if payload.get("success") is not True:
+        return []
+    data = payload.get("data")
+    if not isinstance(data, Mapping):
+        return []
+    trains = data.get("trains")
+    if not isinstance(trains, list):
+        return []
+
+    normalized_station = station_code.strip().upper()
+    departures: list[StationDeparture] = []
+
+    for item in trains:
+        if not isinstance(item, Mapping):
+            continue
+        train = item.get("train") or {}
+        stop = item.get("stop") or {}
+        live = item.get("live") or {}
+        if not (
+            isinstance(train, Mapping)
+            and isinstance(stop, Mapping)
+            and isinstance(live, Mapping)
+        ):
+            continue
+
+        # Filter out terminating trains (stop.departure is null)
+        if stop.get("departure") is None:
+            continue
+
+        # Filter out already departed trains
+        live_status = str(live.get("type") or "").strip().lower()
+        if live_status == "departed":
+            continue
+
+        # Require valid parseable expectedDepartureTime in IST (+05:30)
+        exp_dep = _parse_ist_datetime(live.get("expectedDepartureTime"))
+        if exp_dep is None:
+            continue
+
+        train_number = str(train.get("number") or "").strip()
+        terminus = str(train.get("destination") or "").strip().upper()
+        if not train_number or not terminus:
+            continue
+
+        raw_delay = live.get("delayMinutes")
+        delay_mins: Optional[int] = None
+        if raw_delay is not None:
+            try:
+                delay_mins = int(raw_delay)
+            except (TypeError, ValueError):
+                delay_mins = None
+
+        raw_platform = stop.get("platform")
+        platform = str(raw_platform).strip() if raw_platform not in (None, "") else None
+
+        departures.append(
+            StationDeparture(
+                train_number=train_number,
+                train_name=str(train.get("name") or f"Train {train_number}").strip(),
+                train_type=str(train.get("type") or "Express").strip(),
+                station_code=normalized_station,
+                terminus=terminus,
+                expected_departure_time=exp_dep,
+                platform=platform,
+                delay_minutes=delay_mins,
+                status=live_status or "upcoming",
+            )
+        )
+
+    departures.sort(key=lambda d: d.expected_departure_time)
+    return departures
+
+
+def fetch_station_departures(
+    station_code: str,
+    *,
+    now: Optional[datetime] = None,
+    railradar_api_key: Optional[str] = None,
+    stations_base_url: str = RAILRADAR_STATIONS_BASE_URL,
+    timeout_secs: float = DEFAULT_LIVE_TIMEOUT_SECS,
+    cache: Optional[StationDepartureCache] = None,
+    http_fetcher: Optional[HttpFetcher] = None,
+    on_demand: bool = True,
+) -> list[StationDeparture]:
+    """Fetch live station departures from RailRadar on-demand with 15-min TTL caching.
+
+    Guardrails:
+      - Never calls the live API when `on_demand=False` (e.g., 5-min EventBridge polls)
+        or when `RAILRADAR_API_KEY` is unset.
+      - Uses a 15-minute TTL cache per station_code to protect free-tier quota.
+      - Returns [] safely on HTTP/network/timeout errors or success=false.
+    """
+    if not on_demand:
+        return []
+
+    api_key = (
+        railradar_api_key
+        if railradar_api_key is not None
+        else os.environ.get("RAILRADAR_API_KEY", "").strip()
+    )
+    if not api_key:
+        return []
+
+    ref_now = now or datetime.now(IST)
+    if ref_now.tzinfo is None:
+        ref_now = ref_now.replace(tzinfo=IST)
+    else:
+        ref_now = ref_now.astimezone(IST)
+
+    active_cache = cache if cache is not None else _DEFAULT_STATION_CACHE
+    cached = active_cache.get(station_code, now=ref_now)
+    if cached is not None:
+        return cached
+
+    fetcher = http_fetcher or _default_http_fetcher
+    url = f"{stations_base_url.rstrip('/')}/{station_code.strip().upper()}/live"
+    try:
+        payload = fetcher(
+            "GET",
+            url,
+            {"Authorization": f"Bearer {api_key}"},
+            None,
+            min(float(timeout_secs), DEFAULT_LIVE_TIMEOUT_SECS),
+        )
+        departures = _parse_station_departures_payload(station_code, payload)
+        if payload.get("success") is True:
+            active_cache.set(station_code, departures, now=ref_now)
+        return departures
+    except (HTTPError, URLError, TimeoutError, ValueError, OSError, KeyError):
+        return []

@@ -45,6 +45,7 @@ from backend.src.handlers import (  # noqa: E402
     FogModeService,
     create_trip_handler,
     evaluate_all_handler,
+    get_station_departures_handler,
     get_trip_handler,
     step_trip_handler,
 )
@@ -100,6 +101,7 @@ def build_local_service() -> FogModeService:
 
 TRIP_STEP_RE = re.compile(r"^/trips/([^/]+)/step/?$")
 TRIP_GET_RE = re.compile(r"^/trips/([^/]+)/?$")
+STATION_DEPS_RE = re.compile(r"^/stations/([^/]+)/departures/?$")
 
 
 def make_handler_class(service: FogModeService) -> type[BaseHTTPRequestHandler]:
@@ -143,6 +145,14 @@ def make_handler_class(service: FogModeService) -> type[BaseHTTPRequestHandler]:
             if match:
                 event = {"pathParameters": {"trip_id": match.group(1)}}
                 self._send_lambda_response(get_trip_handler(event, service=service))
+                return
+
+            station_match = STATION_DEPS_RE.match(path)
+            if station_match:
+                event = {"pathParameters": {"station_code": station_match.group(1)}}
+                self._send_lambda_response(
+                    get_station_departures_handler(event, service=service)
+                )
                 return
 
             self._send_lambda_response(

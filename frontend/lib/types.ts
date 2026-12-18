@@ -19,6 +19,11 @@ export type ReplayScenarioName =
   | "MISSED_CONNECTION"
   | "RECOVERED";
 
+export type FallbackSourceType =
+  | "LIVE_DEPARTURE"
+  | "CURATED_FALLBACK"
+  | "SCHEDULED_BUS";
+
 export interface FallbackRoute {
   route_key: string;
   departure_time: string;
@@ -26,6 +31,12 @@ export interface FallbackRoute {
   mode: "TRAIN" | "BUS" | string;
   duration_mins: number;
   station_note: string;
+  source?: FallbackSourceType | string;
+  platform?: string | null;
+  delay_minutes?: number | null;
+  terminus?: string | null;
+  status?: string | null;
+  terminus_mismatch?: boolean;
 }
 
 export interface NotificationDecision {

@@ -1,0 +1,3369 @@
+[
+  {
+    "code": "ADI",
+    "name": "Ahmedabad Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.0255,
+    "lng": 72.6015
+  },
+  {
+    "code": "AGC",
+    "name": "Agra Cantt",
+    "state": "",
+    "aliases": [],
+    "lat": 27.158,
+    "lng": 77.9902
+  },
+  {
+    "code": "AII",
+    "name": "Ajmer Jn",
+    "state": "Rajasthan",
+    "aliases": [],
+    "lat": 26.4566,
+    "lng": 74.6375
+  },
+  {
+    "code": "ALD",
+    "name": "Allahabad Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.4462,
+    "lng": 81.8288
+  },
+  {
+    "code": "ALJN",
+    "name": "Aligarh Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.8896,
+    "lng": 78.0746
+  },
+  {
+    "code": "ALLP",
+    "name": "Alleppey",
+    "state": "",
+    "aliases": [],
+    "lat": 9.4838,
+    "lng": 76.3225
+  },
+  {
+    "code": "ANVT",
+    "name": "Anand Vihar Trm",
+    "state": "",
+    "aliases": [],
+    "lat": 28.6505,
+    "lng": 77.3152
+  },
+  {
+    "code": "ASR",
+    "name": "Amritsar Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 31.6315,
+    "lng": 74.858
+  },
+  {
+    "code": "BBS",
+    "name": "Bhubaneswar",
+    "state": "",
+    "aliases": [],
+    "lat": 20.2654,
+    "lng": 85.8426
+  },
+  {
+    "code": "BCT",
+    "name": "Mumbai Central",
+    "state": "Maharashtra",
+    "aliases": [
+      "Bombay",
+      "Mumbai Central",
+      "MMCT"
+    ],
+    "lat": 18.9707,
+    "lng": 72.8194
+  },
+  {
+    "code": "BDTS",
+    "name": "Mumbai Bandra Terminus",
+    "state": "Maharashtra",
+    "aliases": [],
+    "lat": 19.0619,
+    "lng": 72.8405
+  },
+  {
+    "code": "BNC",
+    "name": "Bangalore Cant",
+    "state": "Karnataka",
+    "aliases": [],
+    "lat": 12.9937,
+    "lng": 77.5993
+  },
+  {
+    "code": "BPL",
+    "name": "Bhopal Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.2669,
+    "lng": 77.4131
+  },
+  {
+    "code": "BRC",
+    "name": "Vadodara Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.3108,
+    "lng": 73.1811
+  },
+  {
+    "code": "BSB",
+    "name": "Varanasi Jn",
+    "state": "",
+    "aliases": [
+      "Banaras",
+      "Benares",
+      "Kashi",
+      "Varanasi"
+    ],
+    "lat": 25.3273,
+    "lng": 82.9865
+  },
+  {
+    "code": "BSP",
+    "name": "Bilaspur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.0575,
+    "lng": 82.1676
+  },
+  {
+    "code": "BZA",
+    "name": "Vijayawada Jn",
+    "state": "",
+    "aliases": [
+      "Vijayawada",
+      "Bezwada"
+    ],
+    "lat": 16.5183,
+    "lng": 80.6186
+  },
+  {
+    "code": "CAN",
+    "name": "Kannur",
+    "state": "Kerala",
+    "aliases": [],
+    "lat": 11.8707,
+    "lng": 75.3683
+  },
+  {
+    "code": "CBE",
+    "name": "Coimbatore Jn",
+    "state": "",
+    "aliases": [
+      "Coimbatore",
+      "Kovai"
+    ],
+    "lat": 10.9976,
+    "lng": 76.9663
+  },
+  {
+    "code": "CDG",
+    "name": "Chandigarh",
+    "state": "Chandigarh",
+    "aliases": [],
+    "lat": 30.702,
+    "lng": 76.8221
+  },
+  {
+    "code": "CLT",
+    "name": "Kozhikode",
+    "state": "Kerala",
+    "aliases": [],
+    "lat": 11.2462,
+    "lng": 75.7804
+  },
+  {
+    "code": "CNB",
+    "name": "Kanpur Central",
+    "state": "",
+    "aliases": [
+      "Kanpur",
+      "Cawnpore"
+    ],
+    "lat": 26.4542,
+    "lng": 80.351
+  },
+  {
+    "code": "CSMT",
+    "name": "Chhatrapati Shivaji Maharaj Terminus",
+    "state": "Maharashtra",
+    "aliases": [
+      "Bombay",
+      "Mumbai CST",
+      "VT",
+      "Chhatrapati Shivaji"
+    ],
+    "lat": 18.9445,
+    "lng": 72.8369
+  },
+  {
+    "code": "CSTM",
+    "name": "Mumbai Cst",
+    "state": "Maharashtra",
+    "aliases": [],
+    "lat": 18.9445,
+    "lng": 72.8369
+  },
+  {
+    "code": "DDN",
+    "name": "Dehradun",
+    "state": "Uttarakhand",
+    "aliases": [],
+    "lat": 30.314,
+    "lng": 78.0336
+  },
+  {
+    "code": "DDU",
+    "name": "Pt. Deen Dayal Upadhyaya Jn",
+    "state": "Uttar Pradesh",
+    "aliases": [],
+    "lat": 25.2781,
+    "lng": 83.1193
+  },
+  {
+    "code": "DLI",
+    "name": "Old Delhi",
+    "state": "Delhi NCT",
+    "aliases": [
+      "Old Delhi",
+      "Delhi Jn"
+    ],
+    "lat": 28.6618,
+    "lng": 77.2284
+  },
+  {
+    "code": "DR",
+    "name": "Mumbai Dadar Central",
+    "state": "",
+    "aliases": [],
+    "lat": 19.0172,
+    "lng": 72.843
+  },
+  {
+    "code": "DURG",
+    "name": "Durg",
+    "state": "",
+    "aliases": [],
+    "lat": 21.2003,
+    "lng": 81.2918
+  },
+  {
+    "code": "ED",
+    "name": "Erode Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 11.3277,
+    "lng": 77.7259
+  },
+  {
+    "code": "ERN",
+    "name": "Ernakulam Town",
+    "state": "",
+    "aliases": [
+      "Cochin",
+      "Kochi",
+      "Ernakulam Town"
+    ],
+    "lat": 9.9916,
+    "lng": 76.2861
+  },
+  {
+    "code": "ERS",
+    "name": "Ernakulam Jn",
+    "state": "",
+    "aliases": [
+      "Cochin",
+      "Kochi",
+      "Ernakulam South"
+    ],
+    "lat": 9.9695,
+    "lng": 76.2907
+  },
+  {
+    "code": "ET",
+    "name": "Itarsi Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.6083,
+    "lng": 77.7671
+  },
+  {
+    "code": "ETW",
+    "name": "Etawah",
+    "state": "",
+    "aliases": [],
+    "lat": 26.786,
+    "lng": 79.0215
+  },
+  {
+    "code": "GHY",
+    "name": "Guwahati",
+    "state": "",
+    "aliases": [],
+    "lat": 26.1826,
+    "lng": 91.7519
+  },
+  {
+    "code": "GKP",
+    "name": "Gorakhpur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.7593,
+    "lng": 83.3815
+  },
+  {
+    "code": "GNT",
+    "name": "Guntur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 16.3008,
+    "lng": 80.442
+  },
+  {
+    "code": "GTL",
+    "name": "Guntakal Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 15.1756,
+    "lng": 77.3666
+  },
+  {
+    "code": "GWL",
+    "name": "Gwalior Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.2165,
+    "lng": 78.1823
+  },
+  {
+    "code": "GZB",
+    "name": "Ghaziabad",
+    "state": "",
+    "aliases": [],
+    "lat": 28.6497,
+    "lng": 77.4311
+  },
+  {
+    "code": "HW",
+    "name": "Haridwar Jn",
+    "state": "Uttarakhand",
+    "aliases": [],
+    "lat": 29.9478,
+    "lng": 78.1549
+  },
+  {
+    "code": "HWH",
+    "name": "Howrah Jn",
+    "state": "",
+    "aliases": [
+      "Calcutta",
+      "Kolkata",
+      "Howrah"
+    ],
+    "lat": 22.5841,
+    "lng": 88.341
+  },
+  {
+    "code": "HYB",
+    "name": "Hyderabad Deccan",
+    "state": "Andhra Pradesh",
+    "aliases": [
+      "Hyderabad",
+      "Nampally"
+    ],
+    "lat": 17.3934,
+    "lng": 78.4674
+  },
+  {
+    "code": "INDB",
+    "name": "Indore Jn Bg",
+    "state": "Madhya Pradesh",
+    "aliases": [],
+    "lat": 22.7176,
+    "lng": 75.8684
+  },
+  {
+    "code": "JAT",
+    "name": "Jammu Tawi",
+    "state": "Jammu and Kashmir",
+    "aliases": [
+      "Jammu",
+      "Jammu Tawi"
+    ],
+    "lat": 32.707,
+    "lng": 74.8801
+  },
+  {
+    "code": "JBP",
+    "name": "Jabalpur",
+    "state": "Madhya Pradesh",
+    "aliases": [],
+    "lat": 23.1646,
+    "lng": 79.9509
+  },
+  {
+    "code": "JHS",
+    "name": "Jhansi Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.4436,
+    "lng": 78.553
+  },
+  {
+    "code": "JP",
+    "name": "Jaipur",
+    "state": "",
+    "aliases": [],
+    "lat": 26.9202,
+    "lng": 75.7869
+  },
+  {
+    "code": "JTJ",
+    "name": "Jolarpettai",
+    "state": "",
+    "aliases": [],
+    "lat": 12.5609,
+    "lng": 78.5778
+  },
+  {
+    "code": "JU",
+    "name": "Jodhpur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.2838,
+    "lng": 73.0232
+  },
+  {
+    "code": "KCG",
+    "name": "Kacheguda",
+    "state": "",
+    "aliases": [],
+    "lat": 17.3896,
+    "lng": 78.4998
+  },
+  {
+    "code": "KGP",
+    "name": "Kharagpur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.3414,
+    "lng": 87.3285
+  },
+  {
+    "code": "KJM",
+    "name": "Krishnarajapuram",
+    "state": "",
+    "aliases": [],
+    "lat": 13.0005,
+    "lng": 77.674
+  },
+  {
+    "code": "KOAA",
+    "name": "Kolkata Chitpur",
+    "state": "",
+    "aliases": [
+      "Calcutta",
+      "Kolkata"
+    ],
+    "lat": 22.6012,
+    "lng": 88.3852
+  },
+  {
+    "code": "KOTA",
+    "name": "Kota Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.2236,
+    "lng": 75.8805
+  },
+  {
+    "code": "KPD",
+    "name": "Katpadi Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 12.9727,
+    "lng": 79.1353
+  },
+  {
+    "code": "KTYM",
+    "name": "Kottayam",
+    "state": "",
+    "aliases": [
+      "Kottayam"
+    ],
+    "lat": 9.5942,
+    "lng": 76.5322
+  },
+  {
+    "code": "KYN",
+    "name": "Kalyan Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 19.2347,
+    "lng": 73.1297
+  },
+  {
+    "code": "LDH",
+    "name": "Ludhiana Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 30.9124,
+    "lng": 75.8479
+  },
+  {
+    "code": "LJN",
+    "name": "Lucknow Jn",
+    "state": "",
+    "aliases": [
+      "Lucknow",
+      "Lucknow Jn"
+    ],
+    "lat": 26.832,
+    "lng": 80.9186
+  },
+  {
+    "code": "LKO",
+    "name": "Lucknow",
+    "state": "",
+    "aliases": [
+      "Lucknow",
+      "Charbagh"
+    ],
+    "lat": 26.8307,
+    "lng": 80.9253
+  },
+  {
+    "code": "LTT",
+    "name": "Lokmanya Tilak Term",
+    "state": "",
+    "aliases": [],
+    "lat": 19.0703,
+    "lng": 72.8917
+  },
+  {
+    "code": "MAJN",
+    "name": "Mangalore Jn",
+    "state": "Karnataka",
+    "aliases": [],
+    "lat": 12.8662,
+    "lng": 74.8801
+  },
+  {
+    "code": "MAO",
+    "name": "Madgaon",
+    "state": "Goa",
+    "aliases": [],
+    "lat": 15.2679,
+    "lng": 73.9707
+  },
+  {
+    "code": "MAQ",
+    "name": "Mangalore Cntl",
+    "state": "Karnataka",
+    "aliases": [
+      "Mangalore",
+      "Mangaluru"
+    ],
+    "lat": 12.8623,
+    "lng": 74.8441
+  },
+  {
+    "code": "MAS",
+    "name": "Chennai Central",
+    "state": "",
+    "aliases": [
+      "Madras",
+      "Chennai Central",
+      "Puratchi Thalaivar"
+    ],
+    "lat": 13.0848,
+    "lng": 80.2749
+  },
+  {
+    "code": "MDU",
+    "name": "Madurai Jn",
+    "state": "",
+    "aliases": [
+      "Madurai"
+    ],
+    "lat": 9.9199,
+    "lng": 78.1103
+  },
+  {
+    "code": "MGS",
+    "name": "Mughal Sarai Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.2781,
+    "lng": 83.1193
+  },
+  {
+    "code": "MMCT",
+    "name": "Mumbai Central",
+    "state": "Maharashtra",
+    "aliases": [
+      "Bombay",
+      "Mumbai Central",
+      "BCT"
+    ],
+    "lat": 18.9707,
+    "lng": 72.8194
+  },
+  {
+    "code": "MS",
+    "name": "Chennai Egmore",
+    "state": "",
+    "aliases": [
+      "Madras",
+      "Chennai Egmore"
+    ],
+    "lat": 13.0777,
+    "lng": 80.2602
+  },
+  {
+    "code": "MYS",
+    "name": "Mysore Jn",
+    "state": "Karnataka",
+    "aliases": [
+      "Mysore",
+      "Mysuru"
+    ],
+    "lat": 12.3189,
+    "lng": 76.646
+  },
+  {
+    "code": "NCJ",
+    "name": "Nagercoil Jn",
+    "state": "Tamil Nadu",
+    "aliases": [],
+    "lat": 8.1738,
+    "lng": 77.4435
+  },
+  {
+    "code": "NDLS",
+    "name": "New Delhi",
+    "state": "",
+    "aliases": [
+      "Delhi",
+      "New Delhi"
+    ],
+    "lat": 28.6423,
+    "lng": 77.22
+  },
+  {
+    "code": "NED",
+    "name": "Huzur Sahib Nanded",
+    "state": "Maharashtra",
+    "aliases": [],
+    "lat": 19.1605,
+    "lng": 77.3105
+  },
+  {
+    "code": "NGP",
+    "name": "Nagpur",
+    "state": "",
+    "aliases": [
+      "Nagpur"
+    ],
+    "lat": 21.1536,
+    "lng": 79.089
+  },
+  {
+    "code": "NJP",
+    "name": "New Jalpaiguri",
+    "state": "",
+    "aliases": [],
+    "lat": 26.683,
+    "lng": 88.4434
+  },
+  {
+    "code": "NZM",
+    "name": "Delhi H Nizamuddin",
+    "state": "",
+    "aliases": [],
+    "lat": 28.5873,
+    "lng": 77.2542
+  },
+  {
+    "code": "PGT",
+    "name": "Palakkad",
+    "state": "",
+    "aliases": [],
+    "lat": 10.8021,
+    "lng": 76.6419
+  },
+  {
+    "code": "PNBE",
+    "name": "Patna Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.6026,
+    "lng": 85.1368
+  },
+  {
+    "code": "PRYJ",
+    "name": "Prayagraj Jn",
+    "state": "Uttar Pradesh",
+    "aliases": [
+      "Allahabad",
+      "Prayagraj"
+    ],
+    "lat": 25.4462,
+    "lng": 81.8288
+  },
+  {
+    "code": "PUNE",
+    "name": "Pune Jn",
+    "state": "",
+    "aliases": [
+      "Poona",
+      "Pune"
+    ],
+    "lat": 18.5294,
+    "lng": 73.8731
+  },
+  {
+    "code": "QLN",
+    "name": "Kollam Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 8.8866,
+    "lng": 76.5968
+  },
+  {
+    "code": "R",
+    "name": "Raipur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.2565,
+    "lng": 81.6293
+  },
+  {
+    "code": "RJY",
+    "name": "Rajamundry",
+    "state": "",
+    "aliases": [],
+    "lat": 16.9842,
+    "lng": 81.7839
+  },
+  {
+    "code": "RKMP",
+    "name": "Rani Kamalapati",
+    "state": "Madhya Pradesh",
+    "aliases": [],
+    "lat": 23.222,
+    "lng": 77.4394
+  },
+  {
+    "code": "RNC",
+    "name": "Ranchi",
+    "state": "",
+    "aliases": [],
+    "lat": 23.3488,
+    "lng": 85.3335
+  },
+  {
+    "code": "RTM",
+    "name": "Ratlam Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.3404,
+    "lng": 75.0508
+  },
+  {
+    "code": "RU",
+    "name": "Renigunta Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 13.6363,
+    "lng": 79.5063
+  },
+  {
+    "code": "SA",
+    "name": "Salem Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 11.6717,
+    "lng": 78.1134
+  },
+  {
+    "code": "SBC",
+    "name": "Bangalore City Jn",
+    "state": "Karnataka",
+    "aliases": [
+      "Bangalore",
+      "Bengaluru",
+      "KSR Bengaluru"
+    ],
+    "lat": 12.9776,
+    "lng": 77.5681
+  },
+  {
+    "code": "SC",
+    "name": "Secunderabad Jn",
+    "state": "",
+    "aliases": [
+      "Secunderabad",
+      "Hyderabad"
+    ],
+    "lat": 17.4331,
+    "lng": 78.5015
+  },
+  {
+    "code": "SDAH",
+    "name": "Kolkata Sealdah",
+    "state": "",
+    "aliases": [
+      "Calcutta",
+      "Kolkata",
+      "Sealdah"
+    ],
+    "lat": 22.5668,
+    "lng": 88.3747
+  },
+  {
+    "code": "SHM",
+    "name": "Kolkata Shalimar",
+    "state": "West Bengal",
+    "aliases": [],
+    "lat": 22.5555,
+    "lng": 88.3156
+  },
+  {
+    "code": "SLI",
+    "name": "Sangli",
+    "state": "Maharashtra",
+    "aliases": [],
+    "lat": 16.8587,
+    "lng": 74.5889
+  },
+  {
+    "code": "SMVB",
+    "name": "SMVT Bengaluru",
+    "state": "Karnataka",
+    "aliases": [
+      "Bangalore",
+      "Bengaluru",
+      "Sir M Visvesvaraya"
+    ],
+    "lat": 12.9902,
+    "lng": 77.6509
+  },
+  {
+    "code": "SRT",
+    "name": "Satur",
+    "state": "Tamil Nadu",
+    "aliases": [],
+    "lat": 9.3575,
+    "lng": 77.9216
+  },
+  {
+    "code": "ST",
+    "name": "Surat",
+    "state": "",
+    "aliases": [],
+    "lat": 21.2066,
+    "lng": 72.8408
+  },
+  {
+    "code": "SUR",
+    "name": "Solapur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 17.6645,
+    "lng": 75.8934
+  },
+  {
+    "code": "SVDK",
+    "name": "S M V D Katra",
+    "state": "",
+    "aliases": [],
+    "lat": 32.9828,
+    "lng": 74.9357
+  },
+  {
+    "code": "TATA",
+    "name": "Tatanagar Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.769,
+    "lng": 86.2006
+  },
+  {
+    "code": "TCR",
+    "name": "Thrisur",
+    "state": "",
+    "aliases": [],
+    "lat": 10.5148,
+    "lng": 76.2079
+  },
+  {
+    "code": "TDL",
+    "name": "Tundla Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.2077,
+    "lng": 78.2333
+  },
+  {
+    "code": "TEN",
+    "name": "Tirunelveli",
+    "state": "Tamil Nadu",
+    "aliases": [],
+    "lat": 8.7364,
+    "lng": 77.708
+  },
+  {
+    "code": "TNA",
+    "name": "Thane",
+    "state": "",
+    "aliases": [],
+    "lat": 19.1858,
+    "lng": 72.9754
+  },
+  {
+    "code": "TPJ",
+    "name": "Tiruchirappalli",
+    "state": "",
+    "aliases": [],
+    "lat": 10.7941,
+    "lng": 78.6854
+  },
+  {
+    "code": "TPTY",
+    "name": "Tirupati Main",
+    "state": "",
+    "aliases": [],
+    "lat": 13.6276,
+    "lng": 79.419
+  },
+  {
+    "code": "TVC",
+    "name": "Trivandrum Central",
+    "state": "",
+    "aliases": [
+      "Trivandrum",
+      "Thiruvananthapuram"
+    ],
+    "lat": 8.4867,
+    "lng": 76.9512
+  },
+  {
+    "code": "UBL",
+    "name": "Hubli Jn",
+    "state": "Karnataka",
+    "aliases": [],
+    "lat": 15.3503,
+    "lng": 75.1481
+  },
+  {
+    "code": "UDZ",
+    "name": "Udaipur City",
+    "state": "Rajasthan",
+    "aliases": [],
+    "lat": 24.5669,
+    "lng": 73.6996
+  },
+  {
+    "code": "UJN",
+    "name": "Ujjain Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.1782,
+    "lng": 75.7814
+  },
+  {
+    "code": "UMB",
+    "name": "Ambala Cant Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 30.3389,
+    "lng": 76.827
+  },
+  {
+    "code": "VAPI",
+    "name": "Vapi",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 20.3743,
+    "lng": 72.9091
+  },
+  {
+    "code": "VSKP",
+    "name": "Vishakapatnam",
+    "state": "",
+    "aliases": [
+      "Vizag",
+      "Visakhapatnam",
+      "Waltair"
+    ],
+    "lat": 17.7216,
+    "lng": 83.2895
+  },
+  {
+    "code": "WL",
+    "name": "Warangal",
+    "state": "Andhra Pradesh",
+    "aliases": [],
+    "lat": 17.9725,
+    "lng": 79.6049
+  },
+  {
+    "code": "YPR",
+    "name": "Yesvantpur Jn",
+    "state": "",
+    "aliases": [
+      "Bangalore",
+      "Bengaluru",
+      "Yesvantpur"
+    ],
+    "lat": 13.0228,
+    "lng": 77.5512
+  },
+  {
+    "code": "ADIJ",
+    "name": "Ahmedabad Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.0257,
+    "lng": 72.6017
+  },
+  {
+    "code": "ADRA",
+    "name": "Adra Jn",
+    "state": "West Bengal",
+    "aliases": [],
+    "lat": 23.496,
+    "lng": 86.6747
+  },
+  {
+    "code": "AH",
+    "name": "Achhnera Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.1818,
+    "lng": 77.7578
+  },
+  {
+    "code": "AJJN",
+    "name": "Arakkonam Jn North",
+    "state": "",
+    "aliases": [],
+    "lat": 13.0864,
+    "lng": 79.6484
+  },
+  {
+    "code": "AJLE",
+    "name": "Azimganj Jn Cabin",
+    "state": "",
+    "aliases": [],
+    "lat": 24.2383,
+    "lng": 88.2574
+  },
+  {
+    "code": "AK",
+    "name": "Akola Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 20.7231,
+    "lng": 77.0055
+  },
+  {
+    "code": "AKV",
+    "name": "Ankleshwar Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.6239,
+    "lng": 73.0006
+  },
+  {
+    "code": "AMLA",
+    "name": "Amla Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.9197,
+    "lng": 78.1232
+  },
+  {
+    "code": "AMP",
+    "name": "Ahmadpur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.8325,
+    "lng": 87.6928
+  },
+  {
+    "code": "ANND",
+    "name": "Anand Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.5613,
+    "lng": 72.9657
+  },
+  {
+    "code": "APDJ",
+    "name": "Alipur Duar Jn",
+    "state": "West Bengal",
+    "aliases": [],
+    "lat": 26.5233,
+    "lng": 89.534
+  },
+  {
+    "code": "APR",
+    "name": "Anuppur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.1173,
+    "lng": 81.696
+  },
+  {
+    "code": "ARJ",
+    "name": "Aunrihar Jn",
+    "state": "Uttar Pradesh",
+    "aliases": [],
+    "lat": 25.5447,
+    "lng": 83.1873
+  },
+  {
+    "code": "ASK",
+    "name": "Arsikere Jn",
+    "state": "Karnataka",
+    "aliases": [],
+    "lat": 13.3144,
+    "lng": 76.2521
+  },
+  {
+    "code": "ASN",
+    "name": "Asansol Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.6914,
+    "lng": 86.9752
+  },
+  {
+    "code": "ASV",
+    "name": "Asarva Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 23.044,
+    "lng": 72.6129
+  },
+  {
+    "code": "AZ",
+    "name": "Azimganj Jn",
+    "state": "West Bengal",
+    "aliases": [],
+    "lat": 24.2191,
+    "lng": 88.2568
+  },
+  {
+    "code": "BAY",
+    "name": "Bellary Jn",
+    "state": "Karnataka",
+    "aliases": [],
+    "lat": 15.1451,
+    "lng": 76.922
+  },
+  {
+    "code": "BBK",
+    "name": "Barabanki Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.9353,
+    "lng": 81.181
+  },
+  {
+    "code": "BBQ",
+    "name": "Basin Bridge Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 13.1024,
+    "lng": 80.2712
+  },
+  {
+    "code": "BCA",
+    "name": "Bachwara Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.5813,
+    "lng": 85.9001
+  },
+  {
+    "code": "BD",
+    "name": "Badnera Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 20.8568,
+    "lng": 77.7323
+  },
+  {
+    "code": "BDC",
+    "name": "Bandel Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.9237,
+    "lng": 88.3794
+  },
+  {
+    "code": "BEC",
+    "name": "Berach Jn Cabin",
+    "state": "",
+    "aliases": [],
+    "lat": 24.8964,
+    "lng": 74.6152
+  },
+  {
+    "code": "BH",
+    "name": "Bharuch Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.7069,
+    "lng": 72.9977
+  },
+  {
+    "code": "BHW",
+    "name": "Barharwa Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 24.8577,
+    "lng": 87.7745
+  },
+  {
+    "code": "BIM",
+    "name": "Bilimora Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 20.7633,
+    "lng": 72.9705
+  },
+  {
+    "code": "BINA",
+    "name": "Bina Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 24.171,
+    "lng": 78.1832
+  },
+  {
+    "code": "BJU",
+    "name": "Barauni Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.4618,
+    "lng": 85.9887
+  },
+  {
+    "code": "BKI",
+    "name": "Bandikui Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.0393,
+    "lng": 76.5667
+  },
+  {
+    "code": "BKN",
+    "name": "Bikaner Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 28.0141,
+    "lng": 73.3166
+  },
+  {
+    "code": "BKP",
+    "name": "Bakhtiyarpur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.4561,
+    "lng": 85.5296
+  },
+  {
+    "code": "BLM",
+    "name": "Balamu Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.1674,
+    "lng": 80.3525
+  },
+  {
+    "code": "BLN",
+    "name": "Ballygunge Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.5198,
+    "lng": 88.3721
+  },
+  {
+    "code": "BLT",
+    "name": "Balotra Jn",
+    "state": "Rajasthan",
+    "aliases": [],
+    "lat": 25.8301,
+    "lng": 72.2487
+  },
+  {
+    "code": "BNDA",
+    "name": "Banda Jn",
+    "state": "Uttar Pradesh",
+    "aliases": [],
+    "lat": 25.4777,
+    "lng": 80.3362
+  },
+  {
+    "code": "BOE",
+    "name": "Barsoi Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.6512,
+    "lng": 87.9229
+  },
+  {
+    "code": "BPB",
+    "name": "Badarpur Jn",
+    "state": "Assam",
+    "aliases": [],
+    "lat": 24.8652,
+    "lng": 92.5563
+  },
+  {
+    "code": "BPR",
+    "name": "Bhojipura Jn",
+    "state": "Uttar Pradesh",
+    "aliases": [],
+    "lat": 28.494,
+    "lng": 79.4472
+  },
+  {
+    "code": "BRWD",
+    "name": "Barwadih Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.8438,
+    "lng": 84.1188
+  },
+  {
+    "code": "BSL",
+    "name": "Bhusaval Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.0473,
+    "lng": 75.7887
+  },
+  {
+    "code": "BTD",
+    "name": "Botad Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 22.1829,
+    "lng": 71.6656
+  },
+  {
+    "code": "BTDF",
+    "name": "Botad Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.1827,
+    "lng": 71.6654
+  },
+  {
+    "code": "BTE",
+    "name": "Bharatpur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.2371,
+    "lng": 77.4886
+  },
+  {
+    "code": "BTI",
+    "name": "Bhatinda Jn",
+    "state": "Punjab",
+    "aliases": [],
+    "lat": 30.2095,
+    "lng": 74.9321
+  },
+  {
+    "code": "BTIC",
+    "name": "Bhatinda Cantt",
+    "state": "Punjab",
+    "aliases": [],
+    "lat": 30.1909,
+    "lng": 74.954
+  },
+  {
+    "code": "BTT",
+    "name": "Bhatni Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.3813,
+    "lng": 83.934
+  },
+  {
+    "code": "BVA",
+    "name": "Bauria Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.5036,
+    "lng": 88.1635
+  },
+  {
+    "code": "BVC",
+    "name": "Bhavnagar Terminus",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 21.7817,
+    "lng": 72.1411
+  },
+  {
+    "code": "BWN",
+    "name": "Barddhaman Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.2497,
+    "lng": 87.8703
+  },
+  {
+    "code": "BXN",
+    "name": "Bayana Jn",
+    "state": "Rajasthan",
+    "aliases": [],
+    "lat": 26.9164,
+    "lng": 77.2971
+  },
+  {
+    "code": "CAPA",
+    "name": "Chhapra Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.7879,
+    "lng": 84.7244
+  },
+  {
+    "code": "CH",
+    "name": "Chandausi Jn",
+    "state": "Uttar Pradesh",
+    "aliases": [],
+    "lat": 28.4586,
+    "lng": 78.7803
+  },
+  {
+    "code": "CIF",
+    "name": "Chhapra Kacheri Jn.",
+    "state": "",
+    "aliases": [],
+    "lat": 25.7862,
+    "lng": 84.7466
+  },
+  {
+    "code": "CIL",
+    "name": "Chilbila Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.9473,
+    "lng": 82.0042
+  },
+  {
+    "code": "CLA",
+    "name": "Kurla Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 19.0652,
+    "lng": 72.8794
+  },
+  {
+    "code": "CLD",
+    "name": "Chalsa Jn",
+    "state": "West Bengal",
+    "aliases": [],
+    "lat": 26.8822,
+    "lng": 88.7982
+  },
+  {
+    "code": "CNI",
+    "name": "Chandil Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.956,
+    "lng": 86.0721
+  },
+  {
+    "code": "CPJ",
+    "name": "Kaptanganj Jn",
+    "state": "Uttar Pradesh",
+    "aliases": [],
+    "lat": 26.9264,
+    "lng": 83.6999
+  },
+  {
+    "code": "CPK",
+    "name": "Chaparmukh Jn",
+    "state": "Assam",
+    "aliases": [],
+    "lat": 26.2023,
+    "lng": 92.5117
+  },
+  {
+    "code": "CPN",
+    "name": "Champaner Rd Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.5419,
+    "lng": 73.3934
+  },
+  {
+    "code": "CSN",
+    "name": "Chalisgaon Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 20.4641,
+    "lng": 74.999
+  },
+  {
+    "code": "DAC",
+    "name": "Dahinsara Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 22.9556,
+    "lng": 70.6183
+  },
+  {
+    "code": "DAS",
+    "name": "Dhasa Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 21.7825,
+    "lng": 71.518
+  },
+  {
+    "code": "DASF",
+    "name": "Dhasa Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.7825,
+    "lng": 71.518
+  },
+  {
+    "code": "DBG",
+    "name": "Darbhanga Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.1571,
+    "lng": 85.9076
+  },
+  {
+    "code": "DD",
+    "name": "Daund Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 18.4635,
+    "lng": 74.5786
+  },
+  {
+    "code": "DDA",
+    "name": "Duraundha Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.087,
+    "lng": 84.4589
+  },
+  {
+    "code": "DDC",
+    "name": "Dum Dum Cantt.",
+    "state": "West Bengal",
+    "aliases": [],
+    "lat": 22.6363,
+    "lng": 88.4116
+  },
+  {
+    "code": "DEC",
+    "name": "Delhi Cantt",
+    "state": "Delhi NCT",
+    "aliases": [],
+    "lat": 28.6135,
+    "lng": 77.1166
+  },
+  {
+    "code": "DG",
+    "name": "Dindigul Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 10.3538,
+    "lng": 77.9855
+  },
+  {
+    "code": "DGJ",
+    "name": "Dungar Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 21.0783,
+    "lng": 71.5532
+  },
+  {
+    "code": "DHCA",
+    "name": "Dhaca Cantt.",
+    "state": "Bangladesh",
+    "aliases": [],
+    "lat": 23.8155,
+    "lng": 90.4106
+  },
+  {
+    "code": "DHN",
+    "name": "Dhanbad Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.791,
+    "lng": 86.429
+  },
+  {
+    "code": "DKJ",
+    "name": "Dornakal Jn",
+    "state": "Andhra Pradesh",
+    "aliases": [],
+    "lat": 17.446,
+    "lng": 80.1532
+  },
+  {
+    "code": "DLJ",
+    "name": "Dhola Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 21.8225,
+    "lng": 71.7383
+  },
+  {
+    "code": "DLN",
+    "name": "Dildarnagar Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.4194,
+    "lng": 83.6683
+  },
+  {
+    "code": "DMM",
+    "name": "Dharmavaram Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 14.4244,
+    "lng": 77.7171
+  },
+  {
+    "code": "DNA",
+    "name": "Degana Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.8973,
+    "lng": 74.3164
+  },
+  {
+    "code": "DUE",
+    "name": "Dhuri Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.8009,
+    "lng": 84.1394
+  },
+  {
+    "code": "DUI",
+    "name": "Dhuri Jn",
+    "state": "Punjab",
+    "aliases": [],
+    "lat": 30.3727,
+    "lng": 75.8666
+  },
+  {
+    "code": "DWJN",
+    "name": "Diva Jn. Cabin",
+    "state": "",
+    "aliases": [],
+    "lat": 19.1887,
+    "lng": 73.0429
+  },
+  {
+    "code": "ERSC",
+    "name": "Ernakulam Jn. C",
+    "state": "",
+    "aliases": [],
+    "lat": 9.9781,
+    "lng": 76.2899
+  },
+  {
+    "code": "FD",
+    "name": "Faizabad Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.769,
+    "lng": 82.1356
+  },
+  {
+    "code": "FKG",
+    "name": "Furkating Jn",
+    "state": "Assam",
+    "aliases": [],
+    "lat": 26.4657,
+    "lng": 94.0027
+  },
+  {
+    "code": "FKM",
+    "name": "Fakiragram Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.3652,
+    "lng": 90.1862
+  },
+  {
+    "code": "FL",
+    "name": "Phulera Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.8728,
+    "lng": 75.2455
+  },
+  {
+    "code": "G",
+    "name": "Gondia Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.4624,
+    "lng": 80.1908
+  },
+  {
+    "code": "GAYA",
+    "name": "Gaya Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 24.804,
+    "lng": 84.9993
+  },
+  {
+    "code": "GD",
+    "name": "Gonda Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.1546,
+    "lng": 81.9782
+  },
+  {
+    "code": "GDA",
+    "name": "Godhra Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.777,
+    "lng": 73.6037
+  },
+  {
+    "code": "GDG",
+    "name": "Gadag Jn",
+    "state": "Karnataka",
+    "aliases": [],
+    "lat": 15.437,
+    "lng": 75.6425
+  },
+  {
+    "code": "GDR",
+    "name": "Gudur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 14.1482,
+    "lng": 79.8451
+  },
+  {
+    "code": "GDV",
+    "name": "Gudivada Jn",
+    "state": "Andhra Pradesh",
+    "aliases": [],
+    "lat": 16.4299,
+    "lng": 80.9876
+  },
+  {
+    "code": "GJL",
+    "name": "Gajraula Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 28.8349,
+    "lng": 78.2508
+  },
+  {
+    "code": "GMO",
+    "name": "Gomoh Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.8731,
+    "lng": 86.1482
+  },
+  {
+    "code": "GNAN",
+    "name": "Gonda Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.1539,
+    "lng": 81.9776
+  },
+  {
+    "code": "GY",
+    "name": "Gooty Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 15.1492,
+    "lng": 77.6258
+  },
+  {
+    "code": "HJN",
+    "name": "Howrah Jn. Cabin",
+    "state": "",
+    "aliases": [],
+    "lat": 22.5835,
+    "lng": 88.3428
+  },
+  {
+    "code": "HJP",
+    "name": "Hajipur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.7029,
+    "lng": 85.2155
+  },
+  {
+    "code": "HM",
+    "name": "Hadmatiya Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 22.4279,
+    "lng": 70.4704
+  },
+  {
+    "code": "HMH",
+    "name": "Hanumangarh Jn",
+    "state": "Rajasthan",
+    "aliases": [],
+    "lat": 29.6149,
+    "lng": 74.2976
+  },
+  {
+    "code": "HPT",
+    "name": "Hospet Jn",
+    "state": "Karnataka",
+    "aliases": [],
+    "lat": 15.2868,
+    "lng": 76.3858
+  },
+  {
+    "code": "HRS",
+    "name": "Hathras Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.6248,
+    "lng": 78.1371
+  },
+  {
+    "code": "HTZ",
+    "name": "Hathidah Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.367,
+    "lng": 85.9878
+  },
+  {
+    "code": "IAA",
+    "name": "Indara Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.9878,
+    "lng": 83.6196
+  },
+  {
+    "code": "IDH",
+    "name": "Idgah Agra Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.1727,
+    "lng": 77.9978
+  },
+  {
+    "code": "ITRN",
+    "name": "Itwari Jn (Ng)",
+    "state": "",
+    "aliases": [],
+    "lat": 21.1569,
+    "lng": 79.1183
+  },
+  {
+    "code": "JBPN",
+    "name": "Jabalpur Jn (Ng)",
+    "state": "",
+    "aliases": [],
+    "lat": 23.1642,
+    "lng": 79.9508
+  },
+  {
+    "code": "JDH",
+    "name": "Jam Jodhpur Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 21.9067,
+    "lng": 70.0314
+  },
+  {
+    "code": "JHL",
+    "name": "Jakhal Jn",
+    "state": "Haryana",
+    "aliases": [],
+    "lat": 29.8018,
+    "lng": 75.8245
+  },
+  {
+    "code": "JIND",
+    "name": "Jind Jn",
+    "state": "Haryana",
+    "aliases": [],
+    "lat": 29.3289,
+    "lng": 76.2896
+  },
+  {
+    "code": "JKM",
+    "name": "Jankampet Jn",
+    "state": "Andhra Pradesh",
+    "aliases": [],
+    "lat": 18.7026,
+    "lng": 78.0539
+  },
+  {
+    "code": "JL",
+    "name": "Jalgaon Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.0181,
+    "lng": 75.5629
+  },
+  {
+    "code": "JLR",
+    "name": "Jetalsar Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 21.7294,
+    "lng": 70.5739
+  },
+  {
+    "code": "JLRF",
+    "name": "Jetalsar Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.7296,
+    "lng": 70.5741
+  },
+  {
+    "code": "JM",
+    "name": "Jalamb Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 20.813,
+    "lng": 76.5732
+  },
+  {
+    "code": "JMP",
+    "name": "Jamalpur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.3139,
+    "lng": 86.4923
+  },
+  {
+    "code": "JND",
+    "name": "Junagadh Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 21.5306,
+    "lng": 70.4576
+  },
+  {
+    "code": "JNH",
+    "name": "Janghai Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.5499,
+    "lng": 82.311
+  },
+  {
+    "code": "JNU",
+    "name": "Jaunpur Jn",
+    "state": "Uttar Pradesh",
+    "aliases": [],
+    "lat": 25.7628,
+    "lng": 82.6997
+  },
+  {
+    "code": "JRU",
+    "name": "Chikjajur Jn",
+    "state": "Karnataka",
+    "aliases": [],
+    "lat": 14.1261,
+    "lng": 76.1387
+  },
+  {
+    "code": "JSG",
+    "name": "Jharsuguda Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.8623,
+    "lng": 84.0174
+  },
+  {
+    "code": "JSME",
+    "name": "Jasidih Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 24.5145,
+    "lng": 86.6443
+  },
+  {
+    "code": "JUCT",
+    "name": "Jodhpur Cantt",
+    "state": "",
+    "aliases": [],
+    "lat": 26.3043,
+    "lng": 73.0753
+  },
+  {
+    "code": "JVN",
+    "name": "Jorawarnagar Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 22.7125,
+    "lng": 71.6416
+  },
+  {
+    "code": "KAN",
+    "name": "Khana Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.3206,
+    "lng": 87.7695
+  },
+  {
+    "code": "KDS",
+    "name": "Kasunda Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.79,
+    "lng": 86.3959
+  },
+  {
+    "code": "KGG",
+    "name": "Khagaria Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.5059,
+    "lng": 86.4653
+  },
+  {
+    "code": "KID",
+    "name": "Khairar Jn",
+    "state": "Uttar Pradesh",
+    "aliases": [],
+    "lat": 25.452,
+    "lng": 80.2361
+  },
+  {
+    "code": "KIR",
+    "name": "Katihar Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.5489,
+    "lng": 87.5664
+  },
+  {
+    "code": "KIUL",
+    "name": "Kiul Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.1715,
+    "lng": 86.1062
+  },
+  {
+    "code": "KKDE",
+    "name": "Kurukshetra Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 29.9694,
+    "lng": 76.8528
+  },
+  {
+    "code": "KLL",
+    "name": "Kalol Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 23.2446,
+    "lng": 72.5036
+  },
+  {
+    "code": "KLLF",
+    "name": "Kalol Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.2444,
+    "lng": 72.5035
+  },
+  {
+    "code": "KNHN",
+    "name": "Kanthan Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.2255,
+    "lng": 79.2389
+  },
+  {
+    "code": "KNLS",
+    "name": "Kanalas Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 22.32,
+    "lng": 69.8965
+  },
+  {
+    "code": "KNWF",
+    "name": "Khandwa Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.8239,
+    "lng": 76.3535
+  },
+  {
+    "code": "KOK",
+    "name": "Korukkupet Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 13.1205,
+    "lng": 80.2784
+  },
+  {
+    "code": "KRJ",
+    "name": "Khurja Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 28.2064,
+    "lng": 77.819
+  },
+  {
+    "code": "KRLR",
+    "name": "Karaila Road Jn",
+    "state": "Madhya Pradesh",
+    "aliases": [],
+    "lat": 24.2611,
+    "lng": 82.7193
+  },
+  {
+    "code": "KSB",
+    "name": "Kosamba Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.4641,
+    "lng": 72.9546
+  },
+  {
+    "code": "KTLA",
+    "name": "Katkola Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 21.8522,
+    "lng": 69.8841
+  },
+  {
+    "code": "KTSC",
+    "name": "Kota Jn South C",
+    "state": "",
+    "aliases": [],
+    "lat": 25.1981,
+    "lng": 75.8851
+  },
+  {
+    "code": "KTX",
+    "name": "Katakhal Jn",
+    "state": "Assam",
+    "aliases": [],
+    "lat": 24.8344,
+    "lng": 92.6271
+  },
+  {
+    "code": "KUR",
+    "name": "Khurda Road Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 20.1531,
+    "lng": 85.7082
+  },
+  {
+    "code": "KYJ",
+    "name": "Kayankulam Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 9.1826,
+    "lng": 76.5129
+  },
+  {
+    "code": "KZJ",
+    "name": "Kazipet Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 17.9742,
+    "lng": 79.511
+  },
+  {
+    "code": "LD",
+    "name": "Londa Jn",
+    "state": "Karnataka",
+    "aliases": [],
+    "lat": 15.4503,
+    "lng": 74.497
+  },
+  {
+    "code": "LGH",
+    "name": "Lalgarh Jn",
+    "state": "Rajasthan",
+    "aliases": [],
+    "lat": 28.0436,
+    "lng": 73.3139
+  },
+  {
+    "code": "LKJN",
+    "name": "Link Jn. Cabin",
+    "state": "",
+    "aliases": [],
+    "lat": 25.3568,
+    "lng": 81.8419
+  },
+  {
+    "code": "LKR",
+    "name": "Luckeesarai Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.1717,
+    "lng": 86.0932
+  },
+  {
+    "code": "LMG",
+    "name": "Lumding Jn",
+    "state": "Assam",
+    "aliases": [],
+    "lat": 25.75,
+    "lng": 93.1766
+  },
+  {
+    "code": "LMGF",
+    "name": "Lumding Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.7502,
+    "lng": 93.1767
+  },
+  {
+    "code": "LNK",
+    "name": "Lohian Khas Jn",
+    "state": "Punjab",
+    "aliases": [],
+    "lat": 31.1655,
+    "lng": 75.1964
+  },
+  {
+    "code": "LRJ",
+    "name": "Laksar Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 29.754,
+    "lng": 78.0196
+  },
+  {
+    "code": "LUNI",
+    "name": "Luni Jn",
+    "state": "Rajasthan",
+    "aliases": [],
+    "lat": 26.0013,
+    "lng": 73.0032
+  },
+  {
+    "code": "LWR",
+    "name": "Alnavar Jn",
+    "state": "Karnataka",
+    "aliases": [],
+    "lat": 15.4242,
+    "lng": 74.7381
+  },
+  {
+    "code": "MAU",
+    "name": "Mau Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.9395,
+    "lng": 83.5643
+  },
+  {
+    "code": "MDA",
+    "name": "Mandhana Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.557,
+    "lng": 80.2225
+  },
+  {
+    "code": "MDJN",
+    "name": "Madar Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.4643,
+    "lng": 74.6865
+  },
+  {
+    "code": "MDP",
+    "name": "Madhupur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 24.2706,
+    "lng": 86.6422
+  },
+  {
+    "code": "MFP",
+    "name": "Muzaffarpur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.1223,
+    "lng": 85.378
+  },
+  {
+    "code": "MGSJ",
+    "name": "Magnesite Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 11.6963,
+    "lng": 78.0963
+  },
+  {
+    "code": "MHV",
+    "name": "Mahuva Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 21.0941,
+    "lng": 71.756
+  },
+  {
+    "code": "MJ",
+    "name": "Marwar Jn",
+    "state": "Rajasthan",
+    "aliases": [],
+    "lat": 25.7205,
+    "lng": 73.6093
+  },
+  {
+    "code": "MJRI",
+    "name": "Majri Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 20.1393,
+    "lng": 79.0435
+  },
+  {
+    "code": "MKA",
+    "name": "Mokameh Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.3919,
+    "lng": 85.913
+  },
+  {
+    "code": "MKN",
+    "name": "Makrana Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.0375,
+    "lng": 74.7231
+  },
+  {
+    "code": "MKP",
+    "name": "Manikpur Jn",
+    "state": "Uttar Pradesh",
+    "aliases": [],
+    "lat": 25.0635,
+    "lng": 81.0937
+  },
+  {
+    "code": "MM",
+    "name": "Mumbai Mahim Jn",
+    "state": "Maharashtra",
+    "aliases": [],
+    "lat": 19.0405,
+    "lng": 72.8469
+  },
+  {
+    "code": "MMP",
+    "name": "Mambalappattu Jn",
+    "state": "Tamil Nadu",
+    "aliases": [],
+    "lat": 11.9522,
+    "lng": 79.3739
+  },
+  {
+    "code": "MMR",
+    "name": "Manmad Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 20.2499,
+    "lng": 74.4383
+  },
+  {
+    "code": "MNE",
+    "name": "Mansi Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.5094,
+    "lng": 86.5544
+  },
+  {
+    "code": "MNM",
+    "name": "Manamadurai Jn",
+    "state": "Tamil Nadu",
+    "aliases": [],
+    "lat": 9.6815,
+    "lng": 78.4535
+  },
+  {
+    "code": "MPO",
+    "name": "Manpur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 24.8071,
+    "lng": 85.0447
+  },
+  {
+    "code": "MRJ",
+    "name": "Miraj Jn",
+    "state": "Maharashtra",
+    "aliases": [],
+    "lat": 16.8199,
+    "lng": 74.6388
+  },
+  {
+    "code": "MSH",
+    "name": "Mahesana Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 23.6026,
+    "lng": 72.3887
+  },
+  {
+    "code": "MTD",
+    "name": "Merta Road Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.7281,
+    "lng": 73.9179
+  },
+  {
+    "code": "MTJ",
+    "name": "Mathura Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.4801,
+    "lng": 77.6731
+  },
+  {
+    "code": "MUR",
+    "name": "Mankapur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.0391,
+    "lng": 82.2276
+  },
+  {
+    "code": "MV",
+    "name": "Mayiladuturai Jn",
+    "state": "Tamil Nadu",
+    "aliases": [],
+    "lat": 11.0952,
+    "lng": 79.6287
+  },
+  {
+    "code": "MVJ",
+    "name": "Mavli Jn",
+    "state": "Rajasthan",
+    "aliases": [],
+    "lat": 24.7946,
+    "lng": 73.9737
+  },
+  {
+    "code": "MXN",
+    "name": "Mariani Jn",
+    "state": "Assam",
+    "aliases": [],
+    "lat": 26.6524,
+    "lng": 94.3082
+  },
+  {
+    "code": "NABN",
+    "name": "Nagbhir Jn (Ng)",
+    "state": "",
+    "aliases": [],
+    "lat": 20.5802,
+    "lng": 79.7006
+  },
+  {
+    "code": "NAD",
+    "name": "Nagda Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.4559,
+    "lng": 75.4125
+  },
+  {
+    "code": "NBD",
+    "name": "Najibabad Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 29.6035,
+    "lng": 78.3357
+  },
+  {
+    "code": "ND",
+    "name": "Nadiad Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.6941,
+    "lng": 72.8557
+  },
+  {
+    "code": "NDD",
+    "name": "Nidadavolu Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 16.8983,
+    "lng": 81.6755
+  },
+  {
+    "code": "NFK",
+    "name": "New Farakka Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 24.7946,
+    "lng": 87.9152
+  },
+  {
+    "code": "NGA",
+    "name": "Ningala Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 22.0252,
+    "lng": 71.7094
+  },
+  {
+    "code": "NH",
+    "name": "Naihati Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.8886,
+    "lng": 88.4185
+  },
+  {
+    "code": "NHT",
+    "name": "Nalhati Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 24.2957,
+    "lng": 87.8387
+  },
+  {
+    "code": "NKE",
+    "name": "Narkatiaganj Jn",
+    "state": "Bihar",
+    "aliases": [],
+    "lat": 27.105,
+    "lng": 84.464
+  },
+  {
+    "code": "NKJ",
+    "name": "New Katni Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.8136,
+    "lng": 80.4205
+  },
+  {
+    "code": "NMZ",
+    "name": "New Mal Jn",
+    "state": "West Bengal",
+    "aliases": [],
+    "lat": 26.8737,
+    "lng": 88.7248
+  },
+  {
+    "code": "NRKG",
+    "name": "Narkatiaganj Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.105,
+    "lng": 84.464
+  },
+  {
+    "code": "NRW",
+    "name": "Narwana Jn",
+    "state": "Haryana",
+    "aliases": [],
+    "lat": 29.5886,
+    "lng": 76.1093
+  },
+  {
+    "code": "NTSK",
+    "name": "New Tinsukia Jn",
+    "state": "Assam",
+    "aliases": [],
+    "lat": 27.4797,
+    "lng": 95.3341
+  },
+  {
+    "code": "NWP",
+    "name": "Naupada Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 18.5794,
+    "lng": 84.2829
+  },
+  {
+    "code": "ON",
+    "name": "Unnao Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.5484,
+    "lng": 80.4862
+  },
+  {
+    "code": "PAK",
+    "name": "Pakala Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 13.4511,
+    "lng": 79.1141
+  },
+  {
+    "code": "PAU",
+    "name": "Purna Jn",
+    "state": "Maharashtra",
+    "aliases": [],
+    "lat": 19.1805,
+    "lng": 77.025
+  },
+  {
+    "code": "PBE",
+    "name": "Pilibhit Jn",
+    "state": "Uttar Pradesh",
+    "aliases": [],
+    "lat": 28.615,
+    "lng": 79.8139
+  },
+  {
+    "code": "PBH",
+    "name": "Partapgarh Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.9133,
+    "lng": 82.0018
+  },
+  {
+    "code": "PBM",
+    "name": "Pamban Jn",
+    "state": "Tamil Nadu",
+    "aliases": [],
+    "lat": 9.2797,
+    "lng": 79.2135
+  },
+  {
+    "code": "PBN",
+    "name": "Parbhani Jn",
+    "state": "Maharashtra",
+    "aliases": [],
+    "lat": 19.2575,
+    "lng": 76.7741
+  },
+  {
+    "code": "PC",
+    "name": "Pachora Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 20.6684,
+    "lng": 75.3483
+  },
+  {
+    "code": "PEM",
+    "name": "Peralam Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 10.9594,
+    "lng": 79.6564
+  },
+  {
+    "code": "PEP",
+    "name": "Phephna Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.7703,
+    "lng": 84.0513
+  },
+  {
+    "code": "PFM",
+    "name": "Phaphamau Jn",
+    "state": "Uttar Pradesh",
+    "aliases": [],
+    "lat": 25.5243,
+    "lng": 81.8664
+  },
+  {
+    "code": "PGW",
+    "name": "Phagwara Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 31.2176,
+    "lng": 75.7655
+  },
+  {
+    "code": "PHR",
+    "name": "Phillaur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 31.0169,
+    "lng": 75.7858
+  },
+  {
+    "code": "PLCJ",
+    "name": "Phalodi Jn",
+    "state": "Rajasthan",
+    "aliases": [],
+    "lat": 27.1249,
+    "lng": 72.3669
+  },
+  {
+    "code": "PLO",
+    "name": "Pulgaon Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 20.7267,
+    "lng": 78.3181
+  },
+  {
+    "code": "PNP",
+    "name": "Panipat Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 29.3889,
+    "lng": 76.9638
+  },
+  {
+    "code": "PNU",
+    "name": "Palanpur Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 24.1744,
+    "lng": 72.4302
+  },
+  {
+    "code": "POY",
+    "name": "Pollachi Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 10.6531,
+    "lng": 77.0013
+  },
+  {
+    "code": "PPD",
+    "name": "Piplod Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.8191,
+    "lng": 73.9091
+  },
+  {
+    "code": "PPR",
+    "name": "Pipar Road Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.4528,
+    "lng": 73.4487
+  },
+  {
+    "code": "PRNA",
+    "name": "Purnia Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.7907,
+    "lng": 87.5191
+  },
+  {
+    "code": "PRR",
+    "name": "Purulia Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.3249,
+    "lng": 86.3779
+  },
+  {
+    "code": "PTE",
+    "name": "Patiala Cantt.",
+    "state": "Punjab",
+    "aliases": [],
+    "lat": 30.3411,
+    "lng": 76.3791
+  },
+  {
+    "code": "PTJ",
+    "name": "Podanur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 10.9654,
+    "lng": 76.9901
+  },
+  {
+    "code": "PTKC",
+    "name": "Pathankot Cantt",
+    "state": "",
+    "aliases": [],
+    "lat": 32.2593,
+    "lng": 75.636
+  },
+  {
+    "code": "RBL",
+    "name": "Rae Bareli Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.2327,
+    "lng": 81.2393
+  },
+  {
+    "code": "RJT",
+    "name": "Rajkot Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 22.3122,
+    "lng": 70.8034
+  },
+  {
+    "code": "RKI",
+    "name": "Ramkanali Jn",
+    "state": "West Bengal",
+    "aliases": [],
+    "lat": 23.5799,
+    "lng": 86.7623
+  },
+  {
+    "code": "RKSN",
+    "name": "Rajkharsawan Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.7335,
+    "lng": 85.8112
+  },
+  {
+    "code": "RLA",
+    "name": "Rajula Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 21.1037,
+    "lng": 71.4793
+  },
+  {
+    "code": "RNY",
+    "name": "Rangiya Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.4479,
+    "lng": 91.6059
+  },
+  {
+    "code": "ROK",
+    "name": "Rohtak Jn",
+    "state": "Haryana",
+    "aliases": [],
+    "lat": 28.8909,
+    "lng": 76.5796
+  },
+  {
+    "code": "ROP",
+    "name": "Rupsa Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.622,
+    "lng": 87.0185
+  },
+  {
+    "code": "ROZA",
+    "name": "Roza Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.8531,
+    "lng": 79.956
+  },
+  {
+    "code": "RPJ",
+    "name": "Rajpura Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 30.4865,
+    "lng": 76.594
+  },
+  {
+    "code": "RRB",
+    "name": "Birur Jn",
+    "state": "Karnataka",
+    "aliases": [],
+    "lat": 13.5911,
+    "lng": 75.9747
+  },
+  {
+    "code": "RTLM",
+    "name": "Ratlam Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.3402,
+    "lng": 75.0507
+  },
+  {
+    "code": "RXL",
+    "name": "Raxaul Jn",
+    "state": "Bihar",
+    "aliases": [],
+    "lat": 26.987,
+    "lng": 84.8446
+  },
+  {
+    "code": "SBE",
+    "name": "Sorbhog Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.4943,
+    "lng": 90.8883
+  },
+  {
+    "code": "SBG",
+    "name": "Sahibganj Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.2414,
+    "lng": 87.6346
+  },
+  {
+    "code": "SBI",
+    "name": "Sabarmati Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.073,
+    "lng": 72.5872
+  },
+  {
+    "code": "SBT",
+    "name": "Sabarmati Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.0775,
+    "lng": 72.5893
+  },
+  {
+    "code": "SEE",
+    "name": "Sonpur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.6968,
+    "lng": 85.1669
+  },
+  {
+    "code": "SGL",
+    "name": "Sagauli Jn",
+    "state": "Bihar",
+    "aliases": [],
+    "lat": 26.7582,
+    "lng": 84.7393
+  },
+  {
+    "code": "SGUJ",
+    "name": "Siliguri Jn",
+    "state": "West Bengal",
+    "aliases": [],
+    "lat": 26.7232,
+    "lng": 88.4137
+  },
+  {
+    "code": "SHC",
+    "name": "Saharsa Jn",
+    "state": "Bihar",
+    "aliases": [],
+    "lat": 25.8752,
+    "lng": 86.595
+  },
+  {
+    "code": "SHG",
+    "name": "Shahganj Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.0614,
+    "lng": 82.6797
+  },
+  {
+    "code": "SHH",
+    "name": "Shapur Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 21.4783,
+    "lng": 70.3711
+  },
+  {
+    "code": "SINI",
+    "name": "Sini Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.7895,
+    "lng": 85.947
+  },
+  {
+    "code": "SIOB",
+    "name": "Samakhiali Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.3098,
+    "lng": 70.5034
+  },
+  {
+    "code": "SIR",
+    "name": "Sirhind Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 30.6242,
+    "lng": 76.3832
+  },
+  {
+    "code": "SKB",
+    "name": "Shikohabad Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 27.0857,
+    "lng": 78.575
+  },
+  {
+    "code": "SKI",
+    "name": "Sakri Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.2089,
+    "lng": 86.0781
+  },
+  {
+    "code": "SKJ",
+    "name": "Sahibpur Kamal Jn",
+    "state": "Bihar",
+    "aliases": [],
+    "lat": 25.427,
+    "lng": 86.4001
+  },
+  {
+    "code": "SLGR",
+    "name": "Simaluguri Jn",
+    "state": "Assam",
+    "aliases": [],
+    "lat": 26.9173,
+    "lng": 94.7568
+  },
+  {
+    "code": "SLJ",
+    "name": "Sakrigali Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.2434,
+    "lng": 87.716
+  },
+  {
+    "code": "SLO",
+    "name": "Samalkot Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 17.0448,
+    "lng": 82.1687
+  },
+  {
+    "code": "SMI",
+    "name": "Sitamarhi Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.5944,
+    "lng": 85.5047
+  },
+  {
+    "code": "SMLA",
+    "name": "Samlaya Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.484,
+    "lng": 73.3021
+  },
+  {
+    "code": "SMR",
+    "name": "Samdhari Jn",
+    "state": "Rajasthan",
+    "aliases": [],
+    "lat": 25.8372,
+    "lng": 72.573
+  },
+  {
+    "code": "SOG",
+    "name": "Suratgarh Jn",
+    "state": "Rajasthan",
+    "aliases": [],
+    "lat": 29.3242,
+    "lng": 73.9072
+  },
+  {
+    "code": "SPJ",
+    "name": "Samastipur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.8583,
+    "lng": 85.7874
+  },
+  {
+    "code": "SRC",
+    "name": "Santragachi Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.5839,
+    "lng": 88.284
+  },
+  {
+    "code": "SRPR",
+    "name": "Sarupsar Jn",
+    "state": "Rajasthan",
+    "aliases": [],
+    "lat": 29.3532,
+    "lng": 73.6949
+  },
+  {
+    "code": "SRR",
+    "name": "Shoranur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 10.7589,
+    "lng": 76.2722
+  },
+  {
+    "code": "SRU",
+    "name": "Salempur Jn",
+    "state": "Uttar Pradesh",
+    "aliases": [],
+    "lat": 26.298,
+    "lng": 83.9233
+  },
+  {
+    "code": "SV",
+    "name": "Siwan Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 26.2107,
+    "lng": 84.3593
+  },
+  {
+    "code": "TALL",
+    "name": "Tall Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.3787,
+    "lng": 85.9547
+  },
+  {
+    "code": "TEL",
+    "name": "Tenali Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 16.2424,
+    "lng": 80.6404
+  },
+  {
+    "code": "THAN",
+    "name": "Than Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 22.579,
+    "lng": 71.2065
+  },
+  {
+    "code": "THB",
+    "name": "Thana Bihpur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.3936,
+    "lng": 86.9348
+  },
+  {
+    "code": "TPH",
+    "name": "Tinpahar Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 24.9969,
+    "lng": 87.7438
+  },
+  {
+    "code": "TPT",
+    "name": "Tirupattur Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 12.498,
+    "lng": 78.5614
+  },
+  {
+    "code": "TPZ",
+    "name": "Tapri Jn",
+    "state": "Uttar Pradesh",
+    "aliases": [],
+    "lat": 29.9157,
+    "lng": 77.5833
+  },
+  {
+    "code": "TSI",
+    "name": "Tenkasi Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 8.964,
+    "lng": 77.3073
+  },
+  {
+    "code": "TVR",
+    "name": "Thiruvarur Jn",
+    "state": "Tamil Nadu",
+    "aliases": [],
+    "lat": 10.7643,
+    "lng": 79.6339
+  },
+  {
+    "code": "UDL",
+    "name": "Andal Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.579,
+    "lng": 87.1812
+  },
+  {
+    "code": "UDN",
+    "name": "Udhna Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 21.1712,
+    "lng": 72.8515
+  },
+  {
+    "code": "UJJN",
+    "name": "Ujjain Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.1782,
+    "lng": 75.7814
+  },
+  {
+    "code": "UMNF",
+    "name": "Ambliyasan Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.4466,
+    "lng": 72.4224
+  },
+  {
+    "code": "VDA",
+    "name": "Vasad Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 22.4524,
+    "lng": 73.06
+  },
+  {
+    "code": "VG",
+    "name": "Viramgam Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 23.1291,
+    "lng": 72.053
+  },
+  {
+    "code": "VKB",
+    "name": "Vikarabad Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 17.3371,
+    "lng": 77.9094
+  },
+  {
+    "code": "VM",
+    "name": "Villupuram Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 11.943,
+    "lng": 79.5001
+  },
+  {
+    "code": "VPT",
+    "name": "Virudunagar Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 9.5964,
+    "lng": 77.9577
+  },
+  {
+    "code": "VRI",
+    "name": "Vridhachalam Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 11.535,
+    "lng": 79.3161
+  },
+  {
+    "code": "VZM",
+    "name": "Vizianagram Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 18.1114,
+    "lng": 83.3956
+  },
+  {
+    "code": "WJR",
+    "name": "Walajah Road Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 12.9707,
+    "lng": 79.3605
+  },
+  {
+    "code": "WKR",
+    "name": "Wankaner Jn",
+    "state": "Gujarat",
+    "aliases": [],
+    "lat": 22.6226,
+    "lng": 70.9656
+  },
+  {
+    "code": "WR",
+    "name": "Wardha Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 20.7328,
+    "lng": 78.5942
+  },
+  {
+    "code": "YNK",
+    "name": "Yelhanka Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 13.1028,
+    "lng": 77.5931
+  },
+  {
+    "code": "ZBD",
+    "name": "Zafarabad Jn",
+    "state": "",
+    "aliases": [],
+    "lat": 25.7084,
+    "lng": 82.719
+  }
+]

@@ -38,35 +38,36 @@ export function FogSimulatorControls({
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <aside className="rounded-xl border border-slate-800/90 bg-slate-950/90 p-3.5 shadow-lg">
+    <aside className="tactile-panel rounded-xl p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
-          className="inline-flex items-center gap-2 text-left text-xs font-semibold text-slate-300 hover:text-slate-100"
+          className="inline-flex items-center gap-2 text-left text-xs font-semibold text-[#332e27] hover:text-[#1b61c6]"
         >
-          <FlaskConical className="h-4 w-4 text-sky-400" />
+          <FlaskConical className="h-4 w-4 text-[#1b61c6]" />
           <span>Hackathon Demo Simulator</span>
-          <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-normal text-slate-400">
+          <span className="tactile-pill rounded px-2 py-0.5 font-mono text-[10px] font-medium">
             {telemetryMode === "LIVE" ? "LIVE" : `Stage ${currentStep + 1} of 5`}
           </span>
           {expanded ? (
-            <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+            <ChevronUp className="h-3.5 w-3.5 text-[#6b6356]" />
           ) : (
-            <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+            <ChevronDown className="h-3.5 w-3.5 text-[#6b6356]" />
           )}
         </button>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-md border border-slate-700 bg-slate-900 p-0.5 font-mono text-[11px]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Recessed Toggle Switch */}
+          <div className="tactile-recessed inline-flex rounded-md p-0.5 font-mono text-[11px]">
             <button
               type="button"
               disabled={loading}
               onClick={() => onSwitchMode("REPLAY")}
-              className={`rounded px-2.5 py-1 transition ${
+              className={`rounded px-2.5 py-1 font-semibold transition ${
                 telemetryMode === "REPLAY"
-                  ? "bg-sky-600 text-white"
-                  : "text-slate-400 hover:text-slate-200"
+                  ? "tactile-btn-primary"
+                  : "text-[#5c5549] hover:text-[#1f1d1a]"
               }`}
             >
               REPLAY
@@ -75,10 +76,10 @@ export function FogSimulatorControls({
               type="button"
               disabled={loading}
               onClick={() => onSwitchMode("LIVE")}
-              className={`inline-flex items-center gap-1 rounded px-2.5 py-1 transition ${
+              className={`inline-flex items-center gap-1 rounded px-2.5 py-1 font-semibold transition ${
                 telemetryMode === "LIVE"
-                  ? "bg-sky-600 text-white"
-                  : "text-slate-400 hover:text-slate-200"
+                  ? "tactile-btn-primary"
+                  : "text-[#5c5549] hover:text-[#1f1d1a]"
               }`}
             >
               <Radio className="h-3 w-3" /> LIVE
@@ -89,20 +90,20 @@ export function FogSimulatorControls({
             type="button"
             disabled={loading}
             onClick={onStepNext}
-            className="inline-flex items-center gap-1.5 rounded-md bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
+            className="tactile-btn-primary inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
           >
             {loading ? (
               <RefreshCw className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Play className="h-3.5 w-3.5" />
+              <Play className="h-3.5 w-3.5 fill-current" />
             )}
-            Next Fog Event
+            Simulate Fog Step →
           </button>
         </div>
       </div>
 
       {expanded && (
-        <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-800/80 pt-3 sm:grid-cols-5">
+        <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[#c5beb0] pt-3 sm:grid-cols-5">
           {SCENARIO_BUTTONS.map((btn) => {
             const isActive = currentScenario === btn.name;
             return (
@@ -111,14 +112,18 @@ export function FogSimulatorControls({
                 type="button"
                 disabled={loading}
                 onClick={() => onJumpScenario(btn.name)}
-                className={`flex flex-col items-start rounded-md border px-3 py-2 text-left transition disabled:opacity-50 ${
-                  isActive
-                    ? "border-sky-500 bg-sky-950/60 text-sky-100"
-                    : "border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600 hover:bg-slate-900"
+                className={`flex flex-col items-start rounded-lg px-3 py-2 text-left disabled:opacity-50 ${
+                  isActive ? "tactile-btn-primary" : "tactile-btn"
                 }`}
               >
                 <span className="text-xs font-semibold">{btn.label}</span>
-                <span className="text-[10px] text-slate-400">{btn.hint}</span>
+                <span
+                  className={`text-[10px] ${
+                    isActive ? "text-blue-100" : "text-[#6a6255]"
+                  }`}
+                >
+                  {btn.hint}
+                </span>
               </button>
             );
           })}

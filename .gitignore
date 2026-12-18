@@ -29,7 +29,8 @@ yarn-error.log*
 .aws-sam/
 samconfig.toml
 
-# OS / Editor
+# OS / Editor / Browser test artifacts
+.playwright-cli/
 .DS_Store
 Thumbs.db
 .vscode/

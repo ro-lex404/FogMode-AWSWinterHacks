@@ -174,6 +174,19 @@ Resources:
             Schedule: rate(5 minutes)
             Enabled: true
 
+  GetStationDeparturesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.handlers.get_station_departures_handler
+      Description: On-demand RailRadar live station departures proxy with 15-min TTL cache.
+      Events:
+        GetStationDeparturesApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /stations/{station_code}/departures
+            Method: GET
+
 Outputs:
   ApiBaseUrl:
     Description: Base URL for the Fog Mode HTTP API (set as NEXT_PUBLIC_API_URL in AWS Amplify)

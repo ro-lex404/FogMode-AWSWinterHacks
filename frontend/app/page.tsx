@@ -1,13 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, CloudFog, RefreshCw, SlidersHorizontal, X } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  CloudFog,
+  Layers,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { AlertActivityLog } from "@/components/AlertActivityLog";
+import { ArchitectureModal } from "@/components/ArchitectureModal";
 import { FallbackRoutesList } from "@/components/FallbackRoutesList";
 import { FogSimulatorControls } from "@/components/FogSimulatorControls";
+import { LandingHero } from "@/components/LandingHero";
 import { MarginBreakdownCard } from "@/components/MarginBreakdownCard";
+import { RescueActionsCard } from "@/components/RescueActionsCard";
 import { RiskStatusBanner } from "@/components/RiskStatusBanner";
-import { TripSetupForm } from "@/components/TripSetupForm";
+import { DEMO_PRESETS, TripSetupForm } from "@/components/TripSetupForm";
 import { createTrip, stepTrip } from "@/lib/api";
 import { formatTimeIST } from "@/lib/time";
 import type {
@@ -55,7 +65,8 @@ function buildActivityEntry(res: TripApiResponse): ActivityLogEntry {
 
 export default function FogModeDashboard() {
   const [activeData, setActiveData] = useState<TripApiResponse | null>(null);
-  const [showSetupForm, setShowSetupForm] = useState(true);
+  const [showSetupForm, setShowSetupForm] = useState(false);
+  const [showArchModal, setShowArchModal] = useState(false);
   const [activityLog, setActivityLog] = useState<ActivityLogEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,63 +104,106 @@ export default function FogModeDashboard() {
     }
   };
 
+  const handleResetToLanding = () => {
+    setActiveData(null);
+    setShowSetupForm(false);
+    setError(null);
+  };
+
+  const scrollToSetup = () => {
+    const el = document.getElementById("trip-setup");
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
-    <div className="min-h-screen bg-[#080d18] text-slate-100">
-      {/* Clean Passenger Header */}
-      <header className="border-b border-slate-800/90 bg-slate-950/85 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-sky-500/40 bg-sky-950/60 text-sky-400">
+    <div className="min-h-screen text-[#1f1d1a]">
+      {/* Tactile Top Navigation Bar */}
+      <header className="sticky top-0 z-20 border-b border-[#c4bdb0] bg-[#f3efe6] shadow-[0_1px_0_rgba(255,255,255,0.8)]">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <button
+            type="button"
+            onClick={handleResetToLanding}
+            className="flex items-center gap-3 text-left"
+          >
+            <div className="tactile-btn flex h-9 w-9 items-center justify-center rounded-lg text-[#1b61c6]">
               <CloudFog className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-base font-bold tracking-tight text-slate-50">
+              <div className="font-serif text-lg font-bold leading-tight tracking-tight text-[#1c1915]">
                 Fog Mode
-              </h1>
-              <p className="text-xs text-slate-400">
+              </div>
+              <p className="text-[11px] text-[#645d50]">
                 Winter Train Connection Protection
               </p>
             </div>
-          </div>
+          </button>
 
-          {activeData && (
-            <button
-              type="button"
-              onClick={() => setShowSetupForm((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-sky-500/70 hover:text-white"
-            >
-              {showSetupForm ? (
-                <>
-                  <X className="h-3.5 w-3.5" /> Close
-                </>
-              ) : (
-                <>
-                  <SlidersHorizontal className="h-3.5 w-3.5" /> Change Trip
-                </>
-              )}
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {activeData ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleResetToLanding}
+                  className="tactile-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Overview
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowSetupForm((prev) => !prev)}
+                  className="tactile-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold"
+                >
+                  {showSetupForm ? (
+                    <>
+                      <X className="h-3.5 w-3.5" /> Close
+                    </>
+                  ) : (
+                    <>
+                      <SlidersHorizontal className="h-3.5 w-3.5" /> Change Trip
+                    </>
+                  )}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={scrollToSetup}
+                className="tactile-btn-primary rounded-md px-3.5 py-1.5 text-xs font-semibold"
+              >
+                Open App
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-7 sm:px-6">
         {error && (
-          <div className="flex items-start gap-2.5 rounded-lg border border-rose-700/80 bg-rose-950/50 px-4 py-3 text-xs text-rose-200">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+          <div className="flex items-start gap-2.5 rounded-lg border border-[#d98484] bg-[#fdeaea] px-4 py-3 text-xs text-[#881313] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#b91c1c]" />
             <div>
               <span className="font-semibold">Unable to reach service:</span> {error}
             </div>
           </div>
         )}
 
-        {/* Setup form is visible initially or when user clicks "Change Trip" */}
-        {(!activeData || showSetupForm) && (
-          <TripSetupForm loading={loading} onSubmit={handleCreateTrip} />
-        )}
-
-        {activeData ? (
+        {!activeData ? (
+          <>
+            <LandingHero
+              loading={loading}
+              onLaunchDemo={() => handleCreateTrip(DEMO_PRESETS[0].payload)}
+              onScrollToSetup={scrollToSetup}
+            />
+            <TripSetupForm loading={loading} onSubmit={handleCreateTrip} />
+          </>
+        ) : (
           <div className="space-y-5">
-            {/* Hero Section: Status Banner + Fallback Options */}
+            {showSetupForm && (
+              <TripSetupForm loading={loading} onSubmit={handleCreateTrip} />
+            )}
+
+            {/* Hero: Status Banner + Reachable Backup Trains */}
             <RiskStatusBanner
               trip={activeData.trip}
               evaluation={activeData.evaluation}
@@ -157,6 +211,11 @@ export default function FogModeDashboard() {
             />
 
             <FallbackRoutesList
+              trip={activeData.trip}
+              evaluation={activeData.evaluation}
+            />
+
+            <RescueActionsCard
               trip={activeData.trip}
               evaluation={activeData.evaluation}
             />
@@ -176,24 +235,36 @@ export default function FogModeDashboard() {
               currentStep={activeData.trip.replay_step}
               telemetryMode={activeData.trip.telemetry_mode}
               loading={loading}
-              onStepNext={() => handleStep()}
-              onJumpScenario={(scenario) => handleStep({ scenario })}
+              onStepNext={() => handleStep({ telemetry_mode: "REPLAY" })}
+              onJumpScenario={(scenario) =>
+                handleStep({ scenario, telemetry_mode: "REPLAY" })
+              }
               onSwitchMode={(telemetry_mode) => handleStep({ telemetry_mode })}
             />
           </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-900/30 px-6 py-12 text-center">
-            <RefreshCw className="mb-3 h-6 w-6 text-slate-600" />
-            <p className="text-sm font-medium text-slate-300">
-              Select a route above to check your connection
-            </p>
-            <p className="mt-1 max-w-md text-xs text-slate-500">
-              We calculate your real transfer margin under winter fog delays, warn you when
-              GPS updates go stale, and find the next reachable trains or buses.
-            </p>
-          </div>
         )}
       </main>
+
+      <footer className="mt-10 border-t border-[#d6cfc2] py-5 text-center text-xs text-[#736b5e]">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-3 px-4">
+          <span>
+            Fog Mode · Built on AWS Serverless Free Tier (Amplify, API Gateway, Lambda, DynamoDB, EventBridge &amp; SNS)
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowArchModal(true)}
+            className="tactile-btn inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold"
+          >
+            <Layers className="h-3 w-3 text-[#1b61c6]" />
+            Architecture
+          </button>
+        </div>
+      </footer>
+
+      <ArchitectureModal
+        open={showArchModal}
+        onClose={() => setShowArchModal(false)}
+      />
     </div>
   );
 }

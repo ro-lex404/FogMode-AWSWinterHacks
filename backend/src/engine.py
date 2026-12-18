@@ -69,20 +69,43 @@ class FallbackRoute:
     mode: str  # "TRAIN" | "BUS"
     duration_mins: int
     station_note: str
+    source: str = "CURATED_FALLBACK"  # "LIVE_DEPARTURE" | "CURATED_FALLBACK" | "SCHEDULED_BUS"
+    platform: Optional[str] = None
+    delay_minutes: Optional[int] = None
+    terminus: Optional[str] = None
+    status: Optional[str] = None
+    terminus_mismatch: bool = False
+    train_number: Optional[str] = None
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> FallbackRoute:
+        mode = str(data["mode"]).upper()
+        default_source = "SCHEDULED_BUS" if mode == "BUS" else "CURATED_FALLBACK"
+        raw_delay = data.get("delay_minutes")
         return cls(
             route_key=str(data["route_key"]),
             departure_time=str(data["departure_time"]),
             service_name=str(data["service_name"]),
-            mode=str(data["mode"]).upper(),
+            mode=mode,
             duration_mins=int(data["duration_mins"]),
             station_note=str(data.get("station_note", "")),
+            source=str(data.get("source") or default_source),
+            platform=str(data["platform"]) if data.get("platform") is not None else None,
+            delay_minutes=int(raw_delay) if raw_delay is not None else None,
+            terminus=str(data["terminus"]) if data.get("terminus") is not None else None,
+            status=str(data["status"]) if data.get("status") is not None else None,
+            terminus_mismatch=bool(data.get("terminus_mismatch", False)),
+            train_number=(
+                str(data["train_number"])
+                if data.get("train_number") is not None
+                else None
+            ),
         )
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        payload = asdict(self)
+        payload.pop("train_number", None)
+        return payload
 
 
 @dataclass(frozen=True)
@@ -117,6 +140,9 @@ class TripEvaluationInput:
     last_notified_state: Optional[str | RiskState] = None
     route_key: Optional[str] = None
     candidate_fallbacks: Sequence[FallbackRoute] = ()
+    live_station_departures: Sequence[FallbackRoute] = ()
+    exclude_train_numbers: Sequence[str] = ()
+    final_destination: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -366,6 +392,115 @@ def select_reachable_fallbacks(
     return [route for _, route in reachable[:limit]]
 
 
+def rank_backup_routes(
+    *,
+    risk_state: RiskState,
+    earliest_reachable_departure: datetime,
+    final_destination: str,
+    live_departures: Sequence[FallbackRoute] = (),
+    curated_fallbacks: Sequence[FallbackRoute] = (),
+    route_key: Optional[str] = None,
+    exclude_train_numbers: Sequence[str] = (),
+    limit: int = 2,
+) -> list[FallbackRoute]:
+    """Rank backup routes preferring exact live terminus matches, then curated, then other live.
+
+    - Excludes the passenger's own incoming/connecting train numbers.
+    - Keeps only departures where expectedDepartureTime >= earliest_reachable_departure.
+    - Never disguises non-matching live termini: always marks them `terminus_mismatch=True`.
+    """
+    if risk_state == RiskState.SAFE or limit <= 0:
+        return []
+
+    ref_dt = _normalize_dt(earliest_reachable_departure)
+    target_dest = final_destination.strip().upper()
+    excluded = {str(num).strip() for num in exclude_train_numbers if str(num).strip()}
+
+    exact_live: list[tuple[datetime, FallbackRoute]] = []
+    other_live: list[tuple[datetime, FallbackRoute]] = []
+
+    for route in live_departures:
+        train_num = (
+            route.train_number.strip()
+            if route.train_number
+            else route.service_name.split(" ", 1)[0].strip()
+        )
+        if train_num in excluded:
+            continue
+        dep_dt = _resolve_departure_datetime(route.departure_time, ref_dt)
+        if dep_dt < ref_dt:
+            continue
+
+        terminus = (route.terminus or "").strip().upper()
+        if terminus and terminus == target_dest:
+            exact_live.append(
+                (
+                    dep_dt,
+                    FallbackRoute(
+                        route_key=route.route_key,
+                        departure_time=route.departure_time,
+                        service_name=route.service_name,
+                        mode=route.mode,
+                        duration_mins=route.duration_mins,
+                        station_note=route.station_note,
+                        source="LIVE_DEPARTURE",
+                        platform=route.platform,
+                        delay_minutes=route.delay_minutes,
+                        terminus=terminus,
+                        status=route.status,
+                        terminus_mismatch=False,
+                        train_number=train_num,
+                    ),
+                )
+            )
+        else:
+            mismatch_note = route.station_note
+            if terminus and f"Terminates at {terminus}" not in mismatch_note:
+                prefix = f"Terminates at {terminus} (not {target_dest})"
+                mismatch_note = f"{prefix} — {mismatch_note}" if mismatch_note else prefix
+            other_live.append(
+                (
+                    dep_dt,
+                    FallbackRoute(
+                        route_key=route.route_key,
+                        departure_time=route.departure_time,
+                        service_name=route.service_name,
+                        mode=route.mode,
+                        duration_mins=route.duration_mins,
+                        station_note=mismatch_note,
+                        source="LIVE_DEPARTURE",
+                        platform=route.platform,
+                        delay_minutes=route.delay_minutes,
+                        terminus=terminus or None,
+                        status=route.status,
+                        terminus_mismatch=True,
+                        train_number=train_num,
+                    ),
+                )
+            )
+
+    exact_live.sort(key=lambda item: item[0])
+    other_live.sort(key=lambda item: item[0])
+
+    ranked: list[FallbackRoute] = [r for _, r in exact_live[:limit]]
+    if len(ranked) >= limit:
+        return ranked
+
+    curated = select_reachable_fallbacks(
+        risk_state=risk_state,
+        earliest_reachable_departure=ref_dt,
+        candidate_fallbacks=curated_fallbacks,
+        route_key=route_key,
+        limit=limit - len(ranked),
+    )
+    ranked.extend(curated)
+    if len(ranked) >= limit:
+        return ranked
+
+    ranked.extend(r for _, r in other_live[: limit - len(ranked)])
+    return ranked
+
+
 def evaluate_connection(trip: TripEvaluationInput) -> EvaluationResult:
     """Run the full Fog Mode evaluation pipeline for a two-leg connection."""
     leg1_sched_arr = _normalize_dt(trip.leg1_scheduled_arrival)
@@ -398,13 +533,29 @@ def evaluate_connection(trip: TripEvaluationInput) -> EvaluationResult:
         last_notified_state=trip.last_notified_state,
     )
 
-    fallbacks = select_reachable_fallbacks(
-        risk_state=risk_state,
-        earliest_reachable_departure=earliest_reachable_departure,
-        candidate_fallbacks=trip.candidate_fallbacks,
-        route_key=trip.route_key,
-        limit=2,
-    )
+    dest_code = trip.final_destination
+    if not dest_code and trip.route_key and "#" in trip.route_key:
+        dest_code = trip.route_key.split("#", 1)[1]
+
+    if trip.live_station_departures and dest_code:
+        fallbacks = rank_backup_routes(
+            risk_state=risk_state,
+            earliest_reachable_departure=earliest_reachable_departure,
+            final_destination=dest_code,
+            live_departures=trip.live_station_departures,
+            curated_fallbacks=trip.candidate_fallbacks,
+            route_key=trip.route_key,
+            exclude_train_numbers=trip.exclude_train_numbers,
+            limit=2,
+        )
+    else:
+        fallbacks = select_reachable_fallbacks(
+            risk_state=risk_state,
+            earliest_reachable_departure=earliest_reachable_departure,
+            candidate_fallbacks=trip.candidate_fallbacks,
+            route_key=trip.route_key,
+            limit=2,
+        )
 
     return EvaluationResult(
         risk_state=risk_state,
