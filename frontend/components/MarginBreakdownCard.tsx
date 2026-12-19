@@ -94,22 +94,22 @@ export function MarginBreakdownCard({
           <div className="tactile-track flex h-3.5 w-full overflow-hidden rounded-full p-[1px]">
             <div
               style={{ width: `${delayPct}%` }}
-              className="bg-gradient-to-b from-[#e09326] to-[#b96b08] transition-all"
+              className="bg-gradient-to-b from-[#e09326] to-[#b96b08] transition-all duration-500 ease-out"
               title={`Train 1 Delay: ${formatMins(evaluation.reported_delay_mins)}m`}
             />
             <div
               style={{ width: `${stalePct}%` }}
-              className="bg-gradient-to-b from-[#dc4c4c] to-[#b02626] transition-all"
+              className="bg-gradient-to-b from-[#dc4c4c] to-[#b02626] transition-all duration-500 ease-out"
               title={`Signal Uncertainty Buffer: ${formatMins(evaluation.staleness_penalty_mins)}m`}
             />
             <div
               style={{ width: `${bufferPct}%` }}
-              className="bg-gradient-to-b from-[#3b89ef] to-[#1b61c6] transition-all"
+              className="bg-gradient-to-b from-[#3b89ef] to-[#1b61c6] transition-all duration-500 ease-out"
               title={`Transfer Time Needed: ${formatMins(evaluation.transfer_buffer_mins)}m`}
             />
             <div
               style={{ width: `${remainingPct}%` }}
-              className="bg-gradient-to-b from-[#2ca365] to-[#157347] transition-all"
+              className="bg-gradient-to-b from-[#2ca365] to-[#157347] transition-all duration-500 ease-out"
               title={`Time to Spare: ${formatMins(Math.max(0, evaluation.margin_mins))}m`}
             />
           </div>

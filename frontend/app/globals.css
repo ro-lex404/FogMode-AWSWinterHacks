@@ -105,3 +105,59 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
   }
 }
+
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes fogDrift {
+  0%,
+  100% {
+    transform: translateX(-2%);
+  }
+  50% {
+    transform: translateX(3%);
+  }
+}
+
+@keyframes trainGlideIn {
+  0% {
+    opacity: 0.25;
+    transform: translateX(-44px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-dash-flow {
+  animation: dashFlow 1.6s linear infinite;
+}
+
+.animate-fog-drift {
+  animation: fogDrift 5s ease-in-out infinite;
+}
+
+.animate-train-glide {
+  animation: trainGlideIn 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Subtle classic Indian Railways station signboard badge */
+.rail-board {
+  background: linear-gradient(180deg, #f9e69b 0%, #efd26c 100%);
+  border: 1px solid #b59638;
+  color: #241e0d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-dash-flow,
+  .animate-fog-drift,
+  .animate-train-glide,
+  .animate-pulse {
+    animation: none !important;
+  }
+}

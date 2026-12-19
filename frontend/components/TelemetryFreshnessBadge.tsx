@@ -84,6 +84,15 @@ export function TelemetryFreshnessBadge({
         className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold shadow-[inset_0_1px_2px_rgba(35,30,22,0.08)] ${DATA_SOURCE_STYLES[dataSource]}`}
         title={`Telemetry source: ${sourceLabel}`}
       >
+        <span
+          className={`h-2 w-2 rounded-full animate-pulse ${
+            dataSource === "LIVE_API"
+              ? "bg-[#16a34a]"
+              : dataSource === "FALLBACK_CACHE"
+              ? "bg-[#d97706]"
+              : "bg-[#1b61c6]"
+          }`}
+        />
         {dataSource === "LIVE_API" ? (
           <Wifi className="h-3.5 w-3.5 text-[#15803d]" />
         ) : dataSource === "FALLBACK_CACHE" ? (

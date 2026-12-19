@@ -31,7 +31,7 @@ import type { DemoPreset } from "./TripSetupForm";
 interface DestinationPlannerTabProps {
   presets: DemoPreset[];
   profile: TransferProfile;
-  profileOptions: Array<{ value: TransferProfile; label: string }>;
+  profileOptions: Array<{ value: TransferProfile; label: string; detail: string }>;
   loading: boolean;
   onChangeProfile: (profile: TransferProfile) => void;
   onLaunchPreset: (preset: DemoPreset) => Promise<void>;
@@ -145,10 +145,13 @@ export function DestinationPlannerTab({
     ? `${toStation.name} railway station`
     : `${toCode || "Varanasi"} railway station`;
 
+  const activeProfileDetail =
+    profileOptions.find((opt) => opt.value === profile)?.detail ?? "";
+
   return (
     <div className="space-y-4">
       <div className="tactile-subframe space-y-4 rounded-lg p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_1fr_1.45fr]">
           <StationCombobox
             label="Starting / Junction Station"
             value={fromCode}
@@ -180,6 +183,11 @@ export function DestinationPlannerTab({
                 </option>
               ))}
             </select>
+            {activeProfileDetail && (
+              <span className="mt-0.5 block text-[10px] font-normal text-[#6b6356]">
+                {activeProfileDetail}
+              </span>
+            )}
           </label>
         </div>
 

@@ -158,10 +158,15 @@ export function FallbackRoutesList({
             </div>
           </div>
         ) : evaluation.fallbacks.length === 0 ? (
-          <div className="tactile-recessed rounded-lg p-4 text-xs text-[#5c5549]">
-            No scheduled backup services found after{" "}
-            <span className="font-mono font-semibold text-[#1f1d1a]">{earliestIST}</span>{" "}
-            for <span className="font-mono font-semibold text-[#1f1d1a]">{corridor}</span>.
+          <div className="tactile-recessed space-y-1 rounded-lg p-4 text-xs text-[#5c5549]">
+            <p>
+              No scheduled backup services found after{" "}
+              <span className="font-mono font-semibold text-[#1f1d1a]">{earliestIST}</span>{" "}
+              for <span className="font-mono font-semibold text-[#1f1d1a]">{corridor}</span>.
+            </p>
+            <p className="text-[11px] text-[#756d5f]">
+              Check the Rescue Hub below for hotels, buses, cabs, and live IRCTC / ConfirmTkt searches.
+            </p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -194,7 +199,7 @@ export function FallbackRoutesList({
                             {badge.label}
                           </span>
                           {fb.platform && (
-                            <span className="rounded border border-[#bfb7a8] bg-[#e9e4da] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#2b2721] shadow-[inset_0_1px_1px_rgba(35,30,22,0.08)]">
+                            <span className="rail-board rounded px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wide">
                               PF {fb.platform}
                             </span>
                           )}

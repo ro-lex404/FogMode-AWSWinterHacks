@@ -1,8 +1,10 @@
 "use client";
 
-import { AlertOctagon, AlertTriangle, ArrowRight, CheckCircle2, MapPin } from "lucide-react";
+import { AlertOctagon, AlertTriangle, CheckCircle2, MapPin } from "lucide-react";
 import { formatMins, formatTelemetryNote, formatTimeIST } from "@/lib/time";
 import type { EvaluationResult, RiskState, TelemetrySnapshot, TripRecord } from "@/lib/types";
+import { CorridorMiniMap } from "./CorridorMiniMap";
+import { JourneyTrack } from "./JourneyTrack";
 import { TelemetryFreshnessBadge } from "./TelemetryFreshnessBadge";
 
 interface RiskStatusBannerProps {
@@ -81,20 +83,11 @@ export function RiskStatusBanner({
 
           <p className="text-sm text-[#564f44]">{style.subline}</p>
 
-          <div className="flex flex-wrap items-center gap-2 text-sm text-[#3c372f]">
-            <span className="font-mono font-semibold text-[#1f1d1a]">
-              Train {trip.leg1_train}
-            </span>
-            <ArrowRight className="h-3.5 w-3.5 text-[#8a8274]" />
-            <span className="rounded border border-[#c4bdb0] bg-[#e9e4da] px-2 py-0.5 font-mono text-xs font-semibold text-[#1b61c6] shadow-[inset_0_1px_2px_rgba(35,30,22,0.08)]">
-              {trip.junction_code}
-            </span>
-            <ArrowRight className="h-3.5 w-3.5 text-[#8a8274]" />
-            <span className="font-mono font-semibold text-[#1f1d1a]">
-              Train {trip.leg2_train}
-            </span>
-            <span className="text-[#6a6255]">to {trip.destination_code}</span>
-          </div>
+          <JourneyTrack
+            trip={trip}
+            evaluation={evaluation}
+            telemetry={telemetry}
+          />
 
           <TelemetryFreshnessBadge
             confidence={evaluation.telemetry_confidence}
@@ -112,19 +105,32 @@ export function RiskStatusBanner({
           </p>
         </div>
 
-        <div className="tactile-recessed flex shrink-0 flex-row items-baseline justify-between gap-6 rounded-lg px-5 py-4 lg:flex-col lg:items-end lg:justify-center lg:gap-1.5">
-          <span className="text-xs font-semibold uppercase tracking-wide text-[#6b6356]">
-            Time to Spare
-          </span>
-          <div className={`font-mono text-4xl font-bold tabular-nums ${style.marginColor}`}>
-            {formatMins(evaluation.margin_mins, { signed: true })}
-            <span className="ml-1 text-base font-normal text-[#6b6356]">min</span>
-          </div>
-          <div className="space-y-0.5 text-right font-mono text-xs text-[#3b362e]">
-            <div>Est. Arrival: {formatTimeIST(evaluation.effective_arrival)}</div>
-            <div className="text-[#6b6356]">
-              Next Train: {formatTimeIST(trip.leg2_scheduled_departure)}
+        <div className="flex shrink-0 flex-col gap-3 lg:w-64">
+          <div className="tactile-recessed flex min-w-[225px] flex-row items-baseline justify-between gap-4 rounded-lg px-4 py-4 lg:flex-col lg:items-end lg:justify-center lg:gap-1.5">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[#6b6356]">
+              Time to Spare
+            </span>
+            <div className={`font-mono text-4xl font-bold tabular-nums ${style.marginColor}`}>
+              {formatMins(evaluation.margin_mins, { signed: true })}
+              <span className="ml-1 text-base font-normal text-[#6b6356]">min</span>
             </div>
+            <div className="space-y-0.5 text-right font-mono text-[11px] text-[#3b362e]">
+              <div className="whitespace-nowrap">
+                Est. Arrival: {formatTimeIST(evaluation.effective_arrival)}
+              </div>
+              <div className="whitespace-nowrap text-[#6b6356]">
+                Next Train: {formatTimeIST(trip.leg2_scheduled_departure)}
+              </div>
+            </div>
+          </div>
+
+          <div className="hidden lg:block">
+            <CorridorMiniMap
+              junctionCode={trip.junction_code}
+              destinationCode={trip.destination_code}
+              riskState={evaluation.risk_state}
+              compact
+            />
           </div>
         </div>
       </div>

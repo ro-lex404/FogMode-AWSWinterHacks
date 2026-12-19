@@ -419,3 +419,37 @@ def test_get_station_departures_handler_validation_cache_and_missing_key(monkeyp
     assert body1["source"] == "LIVE_DEPARTURE"
     assert body1["count"] == 11
     assert http_calls["count"] == 1
+
+
+def test_sbc_replay_uses_south_india_corridor_copy():
+    svc = FogModeService(
+        repository=TripRepository(
+            trips_table=InMemoryDynamoTable(("trip_id",)),
+            fallbacks_table=InMemoryDynamoTable(("route_key", "departure_time")),
+        ),
+        notifier=AlertNotifier(topic_arn=""),
+    )
+    resp = create_trip_handler(
+        {
+            "body": json.dumps(
+                {
+                    "trip_id": "trip-sbc-replay",
+                    "leg1_train": "26652",
+                    "leg2_train": "16022",
+                    "leg1_scheduled_arrival": "2026-12-17T23:00:00+05:30",
+                    "leg2_scheduled_departure": "2026-12-17T23:51:00+05:30",
+                    "junction_code": "SBC",
+                    "destination_code": "MAS",
+                    "transfer_profile": "family_luggage",
+                    "telemetry_mode": "REPLAY",
+                }
+            )
+        },
+        service=svc,
+    )
+    assert resp["statusCode"] == 201
+    tel = json.loads(resp["body"])["telemetry"]
+    assert "Aligarh" not in tel["last_station"]
+    assert "ALJN" not in tel["last_station"]
+    assert "KSR Bengaluru (SBC)" in tel["last_station"]
+    assert "South India" in tel["note"]

@@ -17,6 +17,7 @@ import { LandingHero } from "@/components/LandingHero";
 import { MarginBreakdownCard } from "@/components/MarginBreakdownCard";
 import { RescueActionsCard } from "@/components/RescueActionsCard";
 import { RiskStatusBanner } from "@/components/RiskStatusBanner";
+import { ScrollTrackIndicator } from "@/components/ScrollTrackIndicator";
 import { DEMO_PRESETS, TripSetupForm } from "@/components/TripSetupForm";
 import { createTrip, stepTrip } from "@/lib/api";
 import { formatTimeIST } from "@/lib/time";
@@ -176,6 +177,7 @@ export default function FogModeDashboard() {
             )}
           </div>
         </div>
+        <ScrollTrackIndicator />
       </header>
 
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-7 sm:px-6">

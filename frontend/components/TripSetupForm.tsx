@@ -139,11 +139,38 @@ const TRAIN_HINTS = [
   { num: "22439", label: "SVDK Vande Bharat Express" },
 ];
 
-const PROFILE_OPTIONS: Array<{ value: TransferProfile; label: string }> = [
-  { value: "solo_light", label: "Solo Light — +10m extra (20m total)" },
-  { value: "family_luggage", label: "Family & Luggage — +25m extra (35m total)" },
-  { value: "elderly_wheelchair", label: "Elderly / Wheelchair — +35m extra (45m total)" },
-  { value: "inter_station_cab", label: "Inter-Station Cab — +50m extra (60m total)" },
+const CURATED_REPLAY_CORRIDORS = new Set([
+  "CNB#BSB",
+  "CNB#LKO",
+  "CNB#PRYJ",
+  "NDLS#JAT",
+]);
+
+const PROFILE_OPTIONS: Array<{
+  value: TransferProfile;
+  label: string;
+  detail: string;
+}> = [
+  {
+    value: "solo_light",
+    label: "Solo Light (20m total)",
+    detail: "10m base + 10m extra = 20m total",
+  },
+  {
+    value: "family_luggage",
+    label: "Family & Luggage (35m total)",
+    detail: "10m base + 25m extra = 35m total",
+  },
+  {
+    value: "elderly_wheelchair",
+    label: "Elderly / Wheelchair (45m total)",
+    detail: "10m base + 35m extra = 45m total",
+  },
+  {
+    value: "inter_station_cab",
+    label: "Inter-Station Cab (60m total)",
+    detail: "10m base + 50m extra = 60m total",
+  },
 ];
 
 export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
@@ -197,26 +224,36 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
   ) => {
     const depDate = new Date(dep.departure_time);
     const estArr = new Date(depDate.getTime() - 60 * 60 * 1000);
+    const corridorKey = `${junctionCode.toUpperCase()}#${destinationCode.toUpperCase()}`;
+    const isCuratedReplay = CURATED_REPLAY_CORRIDORS.has(corridorKey);
+
     setForm((prev) => ({
       ...prev,
+      // Never attach unrelated default North India train 12302 to a different junction
+      leg1_train: "",
       leg2_train: dep.train_number,
-      junction_code: junctionCode,
-      destination_code: destinationCode,
+      junction_code: junctionCode.toUpperCase(),
+      destination_code: destinationCode.toUpperCase(),
       leg1_scheduled_arrival: Number.isNaN(estArr.getTime())
         ? prev.leg1_scheduled_arrival
         : estArr.toISOString(),
       leg2_scheduled_departure: dep.departure_time,
+      telemetry_mode: isCuratedReplay ? prev.telemetry_mode : "LIVE",
     }));
     setActiveTab("tickets");
     setShowManualFields(true);
     setSmsStatus(
-      `Auto-filled connecting train ${dep.train_number} (${dep.train_name}) from ${junctionCode}${dep.platform ? ` · PF ${dep.platform}` : ""}.`
+      `Selected ${dep.train_number} (${dep.train_name}) from ${junctionCode.toUpperCase()} — add your incoming train number to monitor the connection.`
     );
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    await onSubmit(form);
+    const corridorKey = `${form.junction_code.toUpperCase()}#${form.destination_code.toUpperCase()}`;
+    const safeMode = CURATED_REPLAY_CORRIDORS.has(corridorKey)
+      ? form.telemetry_mode
+      : "LIVE";
+    await onSubmit({ ...form, telemetry_mode: safeMode });
   };
 
   const launchPreset = async (preset: DemoPreset) => {
@@ -277,13 +314,22 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
             onLaunchPreset={launchPreset}
             onSelectLiveTrain={handleSelectLiveTrain}
             onSwitchToTicketTab={(junctionCode, destinationCode) => {
+              const corridorKey = `${junctionCode.toUpperCase()}#${destinationCode.toUpperCase()}`;
               setForm((prev) => ({
                 ...prev,
-                junction_code: junctionCode,
-                destination_code: destinationCode,
+                leg1_train: CURATED_REPLAY_CORRIDORS.has(corridorKey) ? prev.leg1_train : "",
+                leg2_train: CURATED_REPLAY_CORRIDORS.has(corridorKey) ? prev.leg2_train : "",
+                junction_code: junctionCode.toUpperCase(),
+                destination_code: destinationCode.toUpperCase(),
+                telemetry_mode: CURATED_REPLAY_CORRIDORS.has(corridorKey)
+                  ? prev.telemetry_mode
+                  : "LIVE",
               }));
               setActiveTab("tickets");
               setShowManualFields(true);
+              setSmsStatus(
+                `Set corridor ${junctionCode.toUpperCase()} → ${destinationCode.toUpperCase()} — paste your IRCTC SMS or enter your train numbers below.`
+              );
             }}
           />
         ) : (
@@ -381,9 +427,10 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
                       <input
                         required
                         list="train-hints"
+                        placeholder="Enter your incoming train number"
                         value={form.leg1_train}
                         onChange={(e) => setForm({ ...form, leg1_train: e.target.value })}
-                        className="tactile-recessed mt-1 w-full rounded-md px-2.5 py-1.5 font-mono text-xs text-[#1f1d1a] focus:border-[#1b61c6] focus:outline-none"
+                        className="tactile-recessed mt-1 w-full rounded-md px-2.5 py-1.5 font-mono text-xs text-[#1f1d1a] placeholder:font-sans placeholder:text-[#968e80] focus:border-[#1b61c6] focus:outline-none"
                       />
                     </label>
                     <label className="block text-xs font-medium text-[#464037]">
@@ -391,9 +438,10 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
                       <input
                         required
                         list="train-hints"
+                        placeholder="Enter connecting train"
                         value={form.leg2_train}
                         onChange={(e) => setForm({ ...form, leg2_train: e.target.value })}
-                        className="tactile-recessed mt-1 w-full rounded-md px-2.5 py-1.5 font-mono text-xs text-[#1f1d1a] focus:border-[#1b61c6] focus:outline-none"
+                        className="tactile-recessed mt-1 w-full rounded-md px-2.5 py-1.5 font-mono text-xs text-[#1f1d1a] placeholder:font-sans placeholder:text-[#968e80] focus:border-[#1b61c6] focus:outline-none"
                       />
                     </label>
                     <StationCombobox
@@ -501,6 +549,32 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
                 <div className="text-[11px] text-[#645d50]">{preset.subtitle}</div>
               </button>
             ))}
+
+            {/* 6th balanced action card to eliminate orphan grid slot */}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("tickets");
+                setShowManualFields(false);
+              }}
+              className="tactile-subframe flex flex-col justify-between rounded-lg border-dashed border-[#a69e8f] px-3.5 py-2 text-left transition hover:border-[#1b61c6] hover:bg-[#f4f1ea]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1b61c6]">
+                  <MessageSquareText className="h-3.5 w-3.5" />
+                  Have an IRCTC SMS or ticket?
+                </span>
+                <span className="rounded border border-[#c8c0b2] bg-[#ede8de] px-1.5 py-0.5 font-mono text-[10px] text-[#5c5549]">
+                  Any Route
+                </span>
+              </div>
+              <div className="mt-0.5 text-[11px] font-medium text-[#3b362e]">
+                Paste your booking SMS or enter custom train numbers
+              </div>
+              <div className="text-[11px] text-[#645d50]">
+                Switch to &ldquo;I Have a Ticket&rdquo; →
+              </div>
+            </button>
           </div>
         </div>
       </div>

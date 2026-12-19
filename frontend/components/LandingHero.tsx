@@ -10,6 +10,7 @@ import {
   TrainFront,
   Users,
 } from "lucide-react";
+import { CorridorMiniMap } from "./CorridorMiniMap";
 
 interface LandingHeroProps {
   loading: boolean;
@@ -77,7 +78,7 @@ export function LandingHero({
               onClick={onScrollToSetup}
               className="tactile-btn inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold"
             >
-              Enter My Trains
+              Check My Connection
               <ArrowDown className="h-4 w-4" />
             </button>
           </div>
@@ -137,6 +138,14 @@ export function LandingHero({
                   </div>
                 </div>
 
+                {/* Minimalist India Corridor Mini-Map */}
+                <CorridorMiniMap
+                  junctionCode="CNB"
+                  destinationCode="BSB"
+                  riskState="AT_RISK"
+                  compact
+                />
+
                 {/* Recessed Backup Preview */}
                 <div className="tactile-recessed flex items-center justify-between rounded-md px-3 py-2 text-xs">
                   <div>
@@ -152,13 +161,41 @@ export function LandingHero({
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-[#665e52]">
-                  <span className="inline-flex items-center gap-1">
-                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
-                    Anti-spam alerts active
+                <div className="flex items-center justify-between gap-2 text-[11px] text-[#665e52]">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                    Anti-spam alerts
                   </span>
-                  <span className="font-mono">Family +25m extra (35m total)</span>
+                  <span className="whitespace-nowrap font-mono font-medium">
+                    Family · 35m total
+                  </span>
                 </div>
+              </div>
+            </div>
+
+            {/* Sleek signature track line with gliding SVG train on mount */}
+            <div
+              aria-hidden="true"
+              className="relative flex h-5 items-center border-t border-[#c5beb0] bg-[#e5e0d6] px-4"
+            >
+              <div
+                className="h-[2px] w-full opacity-55"
+                style={{
+                  backgroundImage:
+                    "repeating-linear-gradient(90deg, #8a8274 0px, #8a8274 3px, transparent 3px, transparent 9px)",
+                }}
+              />
+              <div className="animate-train-glide absolute right-5 top-1/2 -translate-y-1/2">
+                <svg width="34" height="11" viewBox="0 0 34 11" fill="none">
+                  <rect x="1" y="2.5" width="24" height="6" rx="1.5" fill="#1b61c6" />
+                  <path d="M25 3H30.5L33 6.5V8.5H25V3Z" fill="#144996" />
+                  <rect x="4.5" y="4" width="4" height="2" rx="0.5" fill="#f6f3ec" />
+                  <rect x="11" y="4" width="4" height="2" rx="0.5" fill="#f6f3ec" />
+                  <rect x="17.5" y="4" width="4" height="2" rx="0.5" fill="#f6f3ec" />
+                  <circle cx="6.5" cy="9.2" r="1.2" fill="#2c2822" />
+                  <circle cx="18.5" cy="9.2" r="1.2" fill="#2c2822" />
+                  <circle cx="29" cy="9.2" r="1.2" fill="#2c2822" />
+                </svg>
               </div>
             </div>
           </div>

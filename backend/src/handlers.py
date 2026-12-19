@@ -6,6 +6,7 @@ import json
 import os
 import re
 import uuid
+from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any, Mapping, Optional
 
@@ -178,6 +179,24 @@ class FogModeService:
 
         junction_code = str(trip["junction_code"]).strip().upper()
         destination_code = str(trip["destination_code"]).strip().upper()
+
+        # Keep replay checkpoint copy corridor-aware so South India / non-North
+        # corridors never reference North India stations like Aligarh Jn (ALJN).
+        north_corridor_junctions = {"CNB", "NDLS", "PRYJ", "BSB", "LKO", "AGC"}
+        if mode == "REPLAY" and junction_code not in north_corridor_junctions:
+            if junction_code == "SBC":
+                snapshot = replace(
+                    snapshot,
+                    last_station="Approaching KSR Bengaluru (SBC)",
+                    note="South India fixture replay — KSR Bengaluru (SBC) corridor.",
+                )
+            else:
+                snapshot = replace(
+                    snapshot,
+                    last_station=f"Approaching {junction_code}",
+                    note=f"Corridor replay simulation — {junction_code} → {destination_code}.",
+                )
+
         route_key = f"{junction_code}#{destination_code}"
         curated_fallbacks = self.repo.get_fallbacks_for_route(route_key)
         exclude_trains = (str(trip["leg1_train"]), str(trip["leg2_train"]))
