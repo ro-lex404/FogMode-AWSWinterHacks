@@ -562,3 +562,50 @@ def test_direct_train_lifecycle_thresholds_and_agent_excludes_self(monkeypatch):
         ev_direct,
     )
     assert "Direct Train 20625 (MAS -> BRC)" in msg
+
+
+def test_live_mode_floors_stale_earliest_dt_to_now_while_replay_preserves_it(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("BEDROCK_ENABLED", "false")
+
+    now_ist = datetime(2026, 12, 20, 14, 50, tzinfo=IST)
+    stale_trip = {
+        "trip_id": "trip-stale-date",
+        "leg1_train": "26652",
+        "leg2_train": "12658",
+        "junction_code": "SBC",
+        "destination_code": "MAS",
+        "current_state": "AT_RISK",
+        "last_evaluation": {
+            "risk_state": "AT_RISK",
+            "margin_mins": 10.0,
+            "reported_delay_mins": 35.0,
+            "staleness_penalty_mins": 0.0,
+            "telemetry_confidence": "HIGH",
+            "earliest_reachable_departure": "2026-12-18T08:00:00+05:30",
+        },
+    }
+
+    # LIVE mode floors stale 2026-12-18 date up to >= now_ist (2026-12-20 14:50 IST)
+    live_brief = build_rescue_brief(
+        stale_trip,
+        mode="LIVE",
+        include_live_lookup=False,
+        now=now_ist,
+    )
+    assert len(live_brief["next_connections"]) > 0
+    for conn in live_brief["next_connections"]:
+        assert datetime.fromisoformat(conn["departure_iso"]) >= now_ist
+
+    # REPLAY mode preserves the deterministic simulated 2026-12-18 timestamp
+    replay_brief = build_rescue_brief(
+        stale_trip,
+        mode="REPLAY",
+        include_live_lookup=False,
+        now=now_ist,
+    )
+    assert len(replay_brief["next_connections"]) > 0
+    first_replay_dep = datetime.fromisoformat(
+        replay_brief["next_connections"][0]["departure_iso"]
+    )
+    assert first_replay_dep.date().isoformat() == "2026-12-18"

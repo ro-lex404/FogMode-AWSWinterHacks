@@ -15,7 +15,12 @@ import {
 } from "lucide-react";
 import type { LiveStationDepartureRow } from "@/lib/api";
 import { parseIrctcSms, SAMPLE_IRCTC_SMS } from "@/lib/smsParser";
-import { formatTimeIST, isoToISTInputTime, istInputTimeToIso } from "@/lib/time";
+import {
+  formatTimeIST,
+  getTodayISTDateString,
+  isoToISTInputTime,
+  istInputTimeToIso,
+} from "@/lib/time";
 import type {
   CreateTripPayload,
   RoutesBetweenTrain,
@@ -38,6 +43,18 @@ export interface DemoPreset {
   payload: CreateTripPayload;
 }
 
+function buildPresetForToday(
+  leg1HHMM: string,
+  leg2HHMM: string
+): { leg1_scheduled_arrival: string; leg2_scheduled_departure: string } {
+  const todayIST = getTodayISTDateString();
+  const crossesMidnight = leg2HHMM < leg1HHMM;
+  return {
+    leg1_scheduled_arrival: istInputTimeToIso(leg1HHMM, todayIST, false),
+    leg2_scheduled_departure: istInputTimeToIso(leg2HHMM, todayIST, crossesMidnight),
+  };
+}
+
 export const DEMO_PRESETS: DemoPreset[] = [
   {
     id: "fog-corridor",
@@ -48,8 +65,7 @@ export const DEMO_PRESETS: DemoPreset[] = [
     payload: {
       leg1_train: "12302",
       leg2_train: "22436",
-      leg1_scheduled_arrival: "2026-12-18T08:30:00+05:30",
-      leg2_scheduled_departure: "2026-12-18T09:55:00+05:30",
+      ...buildPresetForToday("08:30", "09:55"),
       junction_code: "CNB",
       destination_code: "BSB",
       transfer_profile: "family_luggage",
@@ -66,8 +82,7 @@ export const DEMO_PRESETS: DemoPreset[] = [
     payload: {
       leg1_train: "26652",
       leg2_train: "16022",
-      leg1_scheduled_arrival: "2026-12-17T23:00:00+05:30",
-      leg2_scheduled_departure: "2026-12-17T23:51:00+05:30",
+      ...buildPresetForToday("23:00", "23:51"),
       junction_code: "SBC",
       destination_code: "MAS",
       transfer_profile: "family_luggage",
@@ -84,8 +99,7 @@ export const DEMO_PRESETS: DemoPreset[] = [
     payload: {
       leg1_train: "12418",
       leg2_train: "12004",
-      leg1_scheduled_arrival: "2026-12-18T07:45:00+05:30",
-      leg2_scheduled_departure: "2026-12-18T09:10:00+05:30",
+      ...buildPresetForToday("07:45", "09:10"),
       junction_code: "CNB",
       destination_code: "LKO",
       transfer_profile: "elderly_wheelchair",
@@ -102,8 +116,7 @@ export const DEMO_PRESETS: DemoPreset[] = [
     payload: {
       leg1_train: "12302",
       leg2_train: "12418",
-      leg1_scheduled_arrival: "2026-12-18T07:30:00+05:30",
-      leg2_scheduled_departure: "2026-12-18T08:50:00+05:30",
+      ...buildPresetForToday("07:30", "08:50"),
       junction_code: "CNB",
       destination_code: "PRYJ",
       transfer_profile: "solo_light",
@@ -120,8 +133,7 @@ export const DEMO_PRESETS: DemoPreset[] = [
     payload: {
       leg1_train: "12951",
       leg2_train: "22439",
-      leg1_scheduled_arrival: "2026-12-18T08:00:00+05:30",
-      leg2_scheduled_departure: "2026-12-18T09:45:00+05:30",
+      ...buildPresetForToday("08:00", "09:45"),
       junction_code: "NDLS",
       destination_code: "JAT",
       transfer_profile: "inter_station_cab",
@@ -191,17 +203,19 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
   const leg2TimeIST = isoToISTInputTime(form.leg2_scheduled_departure);
 
   const updateTimes = (nextLeg1: string, nextLeg2: string) => {
+    const todayIST = getTodayISTDateString();
     const crossesMidnight = nextLeg2 < nextLeg1;
     setForm((prev) => ({
       ...prev,
-      leg1_scheduled_arrival: istInputTimeToIso(nextLeg1, "2026-12-18", false),
-      leg2_scheduled_departure: istInputTimeToIso(nextLeg2, "2026-12-18", crossesMidnight),
+      leg1_scheduled_arrival: istInputTimeToIso(nextLeg1, todayIST, false),
+      leg2_scheduled_departure: istInputTimeToIso(nextLeg2, todayIST, crossesMidnight),
     }));
   };
 
   const applySmsText = (text: string) => {
     setSmsText(text);
     const parsed = parseIrctcSms(text);
+    const todayIST = getTodayISTDateString();
     setSmsStatus(parsed.summary);
     setForm((prev) => {
       const nextLeg1 = parsed.leg1ArrivalTime ?? isoToISTInputTime(prev.leg1_scheduled_arrival);
@@ -214,10 +228,10 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
         junction_code: parsed.junctionCode ?? prev.junction_code,
         destination_code: parsed.destinationCode ?? prev.destination_code,
         leg1_scheduled_arrival: parsed.leg1ArrivalTime
-          ? istInputTimeToIso(nextLeg1, "2026-12-17", false)
+          ? istInputTimeToIso(nextLeg1, todayIST, false)
           : prev.leg1_scheduled_arrival,
         leg2_scheduled_departure: parsed.leg2DepartureTime
-          ? istInputTimeToIso(nextLeg2, "2026-12-17", crossesMidnight)
+          ? istInputTimeToIso(nextLeg2, todayIST, crossesMidnight)
           : prev.leg2_scheduled_departure,
       };
     });

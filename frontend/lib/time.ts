@@ -42,10 +42,24 @@ export function isoToISTInputTime(iso: string): string {
   return IST_24H_FORMATTER.format(date);
 }
 
+/** Return today's date in IST (Asia/Kolkata) as "YYYY-MM-DD". */
+export function getTodayISTDateString(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const year = parts.find((p) => p.type === "year")?.value ?? "2026";
+  const month = parts.find((p) => p.type === "month")?.value ?? "01";
+  const day = parts.find((p) => p.type === "day")?.value ?? "01";
+  return `${year}-${month}-${day}`;
+}
+
 /** Convert an HTML <input type="time"> ("HH:MM" IST) to an ISO-8601 string with +05:30 offset. */
 export function istInputTimeToIso(
   hhmm: string,
-  baseDate = "2026-12-18",
+  baseDate = getTodayISTDateString(),
   nextDay = false
 ): string {
   const safe = /^\d{2}:\d{2}$/.test(hhmm) ? hhmm : "13:00";

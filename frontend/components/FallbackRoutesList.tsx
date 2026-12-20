@@ -55,7 +55,7 @@ function getBookingLink(fb: FallbackRoute): { href: string; label: string } {
   const match = fb.service_name.match(/\b(\d{5})\b/);
   if (match) {
     return {
-      href: `https://www.confirmtkt.com/rbooking/trains/${match[1]}`,
+      href: `https://www.confirmtkt.com/train-seat-availability/${match[1]}`,
       label: "ConfirmTkt",
     };
   }

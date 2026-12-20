@@ -322,7 +322,13 @@ def build_rescue_brief(
     earliest_iso = last_eval.get("earliest_reachable_departure") or trip.get(
         "earliest_iso"
     )
-    earliest_dt = _parse_iso_ist(earliest_iso, ref_now)
+    trip_earliest_dt = _parse_iso_ist(earliest_iso, ref_now)
+    normalized_mode = str(mode).strip().upper()
+    # In LIVE mode, never suggest trains from past dates or hours that already departed.
+    # In REPLAY mode, keep anchored deterministically to the simulated trip timestamp.
+    earliest_dt = (
+        max(trip_earliest_dt, ref_now) if normalized_mode == "LIVE" else trip_earliest_dt
+    )
 
     exclude_trains = [
         str(t).strip()

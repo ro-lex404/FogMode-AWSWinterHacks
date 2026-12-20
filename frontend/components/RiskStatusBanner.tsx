@@ -1,11 +1,13 @@
 "use client";
 
 import { AlertOctagon, AlertTriangle, CheckCircle2, MapPin } from "lucide-react";
+import { findStation } from "@/lib/stations";
 import { formatMins, formatTelemetryNote, formatTimeIST } from "@/lib/time";
 import type { EvaluationResult, RiskState, TelemetrySnapshot, TripRecord } from "@/lib/types";
 import { CorridorMiniMap } from "./CorridorMiniMap";
 import { JourneyTrack } from "./JourneyTrack";
 import { TelemetryFreshnessBadge } from "./TelemetryFreshnessBadge";
+import { VisibilityPill } from "./VisibilityPill";
 
 interface RiskStatusBannerProps {
   trip: TripRecord;
@@ -74,12 +76,15 @@ export function RiskStatusBanner({
       : `Effective delay (${formatMins(effectiveDelay)}m) has crossed your ${threshold}m threshold.`
     : style.subline;
 
+  const junctionStation = findStation(trip.junction_code);
+  const junctionName = junctionStation?.name ?? trip.junction_code;
+
   return (
     <section
-      className="tactile-panel overflow-hidden rounded-xl"
+      className="tactile-panel relative rounded-xl"
       aria-live="polite"
     >
-      <div className={`h-2 w-full ${style.topBar}`} />
+      <div className={`h-2 w-full rounded-t-[11px] ${style.topBar}`} />
 
       <div className="flex flex-col gap-5 p-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-3">
@@ -105,11 +110,17 @@ export function RiskStatusBanner({
             telemetry={telemetry}
           />
 
-          <TelemetryFreshnessBadge
-            confidence={evaluation.telemetry_confidence}
-            ageMins={evaluation.telemetry_age_mins}
-            telemetry={telemetry}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <TelemetryFreshnessBadge
+              confidence={evaluation.telemetry_confidence}
+              ageMins={evaluation.telemetry_age_mins}
+              telemetry={telemetry}
+            />
+            <VisibilityPill
+              stationCode={trip.junction_code}
+              stationName={junctionName}
+            />
+          </div>
 
           <p className="flex items-center gap-1.5 text-xs text-[#544d42]">
             <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1b61c6]" />
@@ -159,6 +170,11 @@ export function RiskStatusBanner({
             <CorridorMiniMap
               junctionCode={trip.junction_code}
               destinationCode={trip.destination_code}
+              originCode={
+                trip.trip_type === "DIRECT"
+                  ? undefined
+                  : telemetry.last_station.match(/\(([A-Z]{2,5})\)/)?.[1]
+              }
               riskState={evaluation.risk_state}
               compact
             />

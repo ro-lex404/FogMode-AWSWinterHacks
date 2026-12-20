@@ -121,7 +121,7 @@ export default function FogModeDashboard() {
   return (
     <div className="min-h-screen text-[#1f1d1a]">
       {/* Tactile Top Navigation Bar */}
-      <header className="sticky top-0 z-20 border-b border-[#c4bdb0] bg-[#f3efe6] shadow-[0_1px_0_rgba(255,255,255,0.8)]">
+      <header className="sticky top-0 z-40 border-b border-[#c4bdb0] bg-[#f3efe6] shadow-[0_1px_0_rgba(255,255,255,0.8)]">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
@@ -182,7 +182,7 @@ export default function FogModeDashboard() {
         <ScrollTrackIndicator />
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-7 pb-24 sm:px-6">
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-7 pb-8 sm:px-6">
         {error && (
           <div className="flex items-start gap-2.5 rounded-lg border border-[#d98484] bg-[#fdeaea] px-4 py-3 text-xs text-[#881313] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#b91c1c]" />
@@ -254,7 +254,7 @@ export default function FogModeDashboard() {
         )}
       </main>
 
-      <footer className="mt-10 border-t border-[#d6cfc2] py-5 pb-20 text-center text-xs text-[#736b5e]">
+      <footer className="mt-6 border-t border-[#d6cfc2] py-5 pb-16 text-center text-xs text-[#736b5e] sm:pb-6">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-3 px-4">
           <span className="font-medium text-[#5c5549]">
             Fog Mode · Winter Rail Protection

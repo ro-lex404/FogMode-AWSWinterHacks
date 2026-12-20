@@ -55,7 +55,7 @@ interface DestinationPlannerTabProps {
   onSwitchToTicketTab: (junctionCode: string, destinationCode: string) => void;
 }
 
-const CONFIRMTKT_URL = "https://www.confirmtkt.com/rbooking-d/trains";
+const CONFIRMTKT_URL = "https://www.confirmtkt.com/rbooking/";
 
 const CITY_CHIPS = [
   { code: "CNB", label: "Kanpur" },

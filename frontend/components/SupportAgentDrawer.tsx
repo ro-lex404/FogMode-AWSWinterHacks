@@ -114,7 +114,7 @@ export function SupportAgentDrawer({
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2">
+    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2">
       {open && (
         <div
           className="tactile-panel flex w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-xl"

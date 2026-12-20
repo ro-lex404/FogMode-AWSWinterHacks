@@ -203,7 +203,7 @@ export function RescueActionsCard({
                   <ExternalLink className="h-3 w-3 text-[#645d50]" />
                 </a>
                 <a
-                  href="https://www.confirmtkt.com/rbooking-d/trains"
+                  href="https://www.confirmtkt.com/rbooking/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="tactile-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold"

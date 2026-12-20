@@ -241,7 +241,7 @@ export function RescueAgentCard({ trip, evaluation }: RescueAgentCardProps) {
                 <a
                   href={
                     topConn
-                      ? `https://www.confirmtkt.com/rbooking/trains/${topConn.train_number}`
+                      ? `https://www.confirmtkt.com/train-seat-availability/${topConn.train_number}`
                       : IRCTC_SEARCH_URL
                   }
                   target="_blank"

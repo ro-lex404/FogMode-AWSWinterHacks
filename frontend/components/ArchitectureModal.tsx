@@ -13,6 +13,7 @@ const FLOW_NODES = [
   "Lambda (Python 3.13)",
   "DynamoDB + FogModeCache (TTL)",
   "EventBridge (disabled) / SNS",
+  "Open-Meteo (keyless live junction visibility, fail-silent)",
 ];
 
 export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
@@ -122,6 +123,10 @@ export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
               </p>
             </div>
           </div>
+
+          <p className="border-t border-[#d4cec2] pt-2.5 text-center font-mono text-[10px] text-[#756d5f]">
+            India map outline: DataMeet (CC BY 4.0, Survey of India boundaries)
+          </p>
         </div>
       </div>
     </div>

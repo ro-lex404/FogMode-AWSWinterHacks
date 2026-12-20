@@ -133,6 +133,64 @@
   }
 }
 
+@keyframes heroFogBack {
+  0%,
+  100% {
+    transform: translateX(-14px);
+  }
+  50% {
+    transform: translateX(16px);
+  }
+}
+
+@keyframes heroFogFront {
+  0%,
+  100% {
+    transform: translateX(18px);
+  }
+  50% {
+    transform: translateX(-16px);
+  }
+}
+
+@keyframes heroTrainCruise {
+  0%,
+  100% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes signalClearCycle {
+  0%,
+  44% {
+    opacity: 1;
+  }
+  50%,
+  94% {
+    opacity: 0.14;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes signalCautionCycle {
+  0%,
+  44% {
+    opacity: 0.12;
+  }
+  50%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.12;
+  }
+}
+
 .animate-dash-flow {
   animation: dashFlow 1.6s linear infinite;
 }
@@ -143,6 +201,26 @@
 
 .animate-train-glide {
   animation: trainGlideIn 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-hero-fog-back {
+  animation: heroFogBack 11s ease-in-out infinite;
+}
+
+.animate-hero-fog-front {
+  animation: heroFogFront 8.5s ease-in-out infinite;
+}
+
+.animate-hero-train {
+  animation: heroTrainCruise 6.5s ease-in-out infinite;
+}
+
+.animate-signal-clear {
+  animation: signalClearCycle 6s ease-in-out infinite;
+}
+
+.animate-signal-caution {
+  animation: signalCautionCycle 6s ease-in-out infinite;
 }
 
 /* Subtle classic Indian Railways station signboard badge */
@@ -157,6 +235,11 @@
   .animate-dash-flow,
   .animate-fog-drift,
   .animate-train-glide,
+  .animate-hero-fog-back,
+  .animate-hero-fog-front,
+  .animate-hero-train,
+  .animate-signal-clear,
+  .animate-signal-caution,
   .animate-pulse {
     animation: none !important;
   }
