@@ -1,6 +1,9 @@
 import type {
+  AgentAssistPayload,
+  AgentBrief,
   CreateTripPayload,
   ReplayScenarioName,
+  RoutesBetweenResponse,
   TelemetryMode,
   TripApiResponse,
 } from "./types";
@@ -87,6 +90,29 @@ export function fetchStationDepartures(
 ): Promise<StationDeparturesResponse> {
   return requestJson<StationDeparturesResponse>(
     `/stations/${encodeURIComponent(stationCode.trim().toUpperCase())}/departures`,
+    { method: "GET" }
+  );
+}
+
+export function assistAgent(payload: AgentAssistPayload): Promise<AgentBrief> {
+  return requestJson<AgentBrief>("/agent/assist", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchRoutesBetween(
+  fromCode: string,
+  toCode: string,
+  earliestIso?: string
+): Promise<RoutesBetweenResponse> {
+  const params = new URLSearchParams({
+    from: fromCode.trim().toUpperCase(),
+    to: toCode.trim().toUpperCase(),
+  });
+  if (earliestIso) params.set("earliest_iso", earliestIso);
+  return requestJson<RoutesBetweenResponse>(
+    `/routes/between?${params.toString()}`,
     { method: "GET" }
   );
 }

@@ -15,7 +15,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -43,8 +43,10 @@ from backend.scripts.seed_fallbacks import seed_fallbacks  # noqa: E402
 from backend.src.handlers import (  # noqa: E402
     CORS_HEADERS,
     FogModeService,
+    agent_assist_handler,
     create_trip_handler,
     evaluate_all_handler,
+    get_routes_between_handler,
     get_station_departures_handler,
     get_trip_handler,
     step_trip_handler,
@@ -133,11 +135,20 @@ def make_handler_class(service: FogModeService) -> type[BaseHTTPRequestHandler]:
             self.end_headers()
 
         def do_GET(self) -> None:  # noqa: N802
-            path = urlparse(self.path).path
+            parsed = urlparse(self.path)
+            path = parsed.path
             if path in ("/health", "/"):
                 payload = json.dumps({"status": "ok", "service": "fog-mode-local"})
                 self._send_lambda_response(
                     {"statusCode": 200, "headers": CORS_HEADERS, "body": payload}
+                )
+                return
+
+            if path in ("/routes/between", "/routes/between/"):
+                qs = {k: v[0] for k, v in parse_qs(parsed.query).items() if v}
+                event = {"queryStringParameters": qs}
+                self._send_lambda_response(
+                    get_routes_between_handler(event, service=service)
                 )
                 return
 
@@ -177,6 +188,11 @@ def make_handler_class(service: FogModeService) -> type[BaseHTTPRequestHandler]:
                 self._send_lambda_response(evaluate_all_handler(event, service=service))
                 return
 
+            if path in ("/agent/assist", "/agent/assist/"):
+                event = {"body": body}
+                self._send_lambda_response(agent_assist_handler(event, service=service))
+                return
+
             match = TRIP_STEP_RE.match(path)
             if match:
                 event = {"pathParameters": {"trip_id": match.group(1)}, "body": body}
@@ -207,8 +223,10 @@ def main() -> int:
     server = ThreadingHTTPServer((args.host, args.port), make_handler_class(service))
     mode = "LOCAL IN-MEMORY" if os.environ.get("LOCAL_MODE", "1") != "0" else "AWS"
     live_src = "RailRadar (API key loaded)" if os.environ.get("RAILRADAR_API_KEY") else "Lokox public fallback"
+    gem_src = "Gemini (API key loaded)" if os.environ.get("GEMINI_API_KEY") else "Deterministic fallback"
     print(f"Fog Mode API ({mode}) listening on http://{args.host}:{args.port}")
     print(f"Live telemetry provider: {live_src}")
+    print(f"Agent synthesizer: {gem_src}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -10,10 +10,30 @@ import boto3
 
 try:
     from .engine import EvaluationResult, RiskState
+    from .telemetry import IST
 except ImportError:  # pragma: no cover - Lambda flat-directory import support
     from engine import EvaluationResult, RiskState  # type: ignore[no-redef]
+    from telemetry import IST  # type: ignore[no-redef]
 
 logger = logging.getLogger(__name__)
+
+
+def _fmt_num(value: float, *, signed: bool = False) -> str:
+    rounded = round(float(value), 1)
+    if abs(rounded) < 0.05:
+        return "0"
+    is_whole = abs(rounded - round(rounded)) < 0.001
+    text = str(int(round(rounded))) if is_whole else f"{rounded:.1f}"
+    if signed and rounded > 0:
+        return f"+{text}"
+    return text
+
+
+def _fmt_ist_email_time(dt: Any) -> str:
+    ist_dt = dt.astimezone(IST)
+    hour_12 = ist_dt.hour % 12 or 12
+    ampm = "PM" if ist_dt.hour >= 12 else "AM"
+    return f"{hour_12}:{ist_dt.minute:02d} {ampm} IST, {ist_dt.day} {ist_dt.strftime('%b')}"
 
 
 def format_alert_subject(trip_id: str, evaluation: EvaluationResult) -> str:
@@ -28,8 +48,10 @@ def format_alert_subject(trip_id: str, evaluation: EvaluationResult) -> str:
 def format_alert_message(
     trip: Mapping[str, Any],
     evaluation: EvaluationResult,
+    *,
+    agent_brief: Optional[Mapping[str, Any]] = None,
 ) -> str:
-    """Format a concise, readable alert with margin breakdown and next 2 fallbacks."""
+    """Format a concise, readable alert with IST times, clean integers, and Rescue Brief."""
     trip_id = str(trip.get("trip_id", "unknown"))
     leg1 = str(trip.get("leg1_train", "Leg 1"))
     leg2 = str(trip.get("leg2_train", "Leg 2"))
@@ -45,25 +67,32 @@ def format_alert_message(
         else "UPDATE"
     )
 
+    trip_type = str(trip.get("trip_type") or "CONNECTION").upper()
+    route_line = (
+        f"Route: Direct Train {leg2} ({junction} -> {destination})"
+        if trip_type == "DIRECT"
+        else f"Route: Train {leg1} -> {junction} -> Train {leg2} ({destination})"
+    )
+
     lines = [
         f"Fog Mode Alert — Trip {trip_id}",
-        f"Route: Train {leg1} -> {junction} -> Train {leg2} ({destination})",
+        route_line,
         f"State Transition: {prev_label} -> {curr_label} ({reason})",
         "",
         "Margin Breakdown:",
-        f"  - Net Margin: {evaluation.margin_mins:+.1f} min",
-        f"  - Reported Delay: +{evaluation.reported_delay_mins:.1f} min",
+        f"  - Net Margin: {_fmt_num(evaluation.margin_mins, signed=True)} min",
+        f"  - Reported Delay: {_fmt_num(evaluation.reported_delay_mins, signed=True)} min",
         (
-            f"  - Staleness Penalty: +{evaluation.staleness_penalty_mins:.1f} min "
-            f"(ping age {evaluation.telemetry_age_mins:.0f}m, "
+            f"  - Staleness Penalty: {_fmt_num(evaluation.staleness_penalty_mins, signed=True)} min "
+            f"(ping age {_fmt_num(evaluation.telemetry_age_mins)}m, "
             f"confidence: {evaluation.telemetry_confidence.value})"
         ),
         (
-            f"  - Transfer Buffer: {evaluation.transfer_buffer_mins:.0f} min "
-            f"(base {evaluation.base_transfer_mins:.0f}m + profile "
-            f"{evaluation.profile_modifier_mins:.0f}m)"
+            f"  - Transfer Buffer: {_fmt_num(evaluation.transfer_buffer_mins)} min "
+            f"(base {_fmt_num(evaluation.base_transfer_mins)}m + profile "
+            f"{_fmt_num(evaluation.profile_modifier_mins)}m)"
         ),
-        f"  - Effective Arrival: {evaluation.effective_arrival.isoformat()}",
+        f"  - Effective Arrival: {_fmt_ist_email_time(evaluation.effective_arrival)}",
     ]
 
     if evaluation.risk_state in (RiskState.AT_RISK, RiskState.MISSED):
@@ -77,6 +106,30 @@ def format_alert_message(
                 )
         else:
             lines.append("  No curated fallback services found for this corridor.")
+
+        brief = agent_brief or trip.get("agent_brief")
+        if isinstance(brief, Mapping):
+            conns = brief.get("next_connections") or []
+            boards = brief.get("boarding_points") or []
+            if conns or boards:
+                lines.append("")
+                lines.append("Rescue Brief:")
+                if conns:
+                    top = conns[0]
+                    fare = top.get("indicative_fare") or {}
+                    fare_txt = (
+                        f" | Est. ₹{fare['min_inr']}-₹{fare['max_inr']} ({fare.get('classes_label', '')})"
+                        if fare.get("min_inr") is not None
+                        else ""
+                    )
+                    lines.append(
+                        f"  - Next Train: {top['train_number']} {top['train_name']} "
+                        f"({top.get('departure_label', '')}, {top.get('date_label', '')}){fare_txt}"
+                    )
+                if boards:
+                    p = boards[0]
+                    pf = f" PF {p['platform']}" if p.get("platform") else ""
+                    lines.append(f"  - Boarding Point: {p['name']} ({p['code']}){pf}")
 
     return "\n".join(lines)
 

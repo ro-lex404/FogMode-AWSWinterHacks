@@ -501,6 +501,96 @@ def rank_backup_routes(
     return ranked
 
 
+def classify_direct_risk(
+    effective_delay_mins: float,
+    delay_threshold_mins: float = 30.0,
+) -> RiskState:
+    """Classify single direct train risk against delay_threshold_mins."""
+    threshold = max(1.0, float(delay_threshold_mins))
+    severe_threshold = max(90.0, threshold * 2.0)
+    if effective_delay_mins >= severe_threshold:
+        return RiskState.MISSED
+    if effective_delay_mins >= threshold:
+        return RiskState.AT_RISK
+    return RiskState.SAFE
+
+
+def evaluate_direct_train(
+    *,
+    scheduled_departure: datetime,
+    reported_delay_mins: float,
+    last_ping_timestamp: datetime,
+    now: datetime,
+    delay_threshold_mins: float = 30.0,
+    last_notified_state: Optional[str | RiskState] = None,
+    route_key: Optional[str] = None,
+    candidate_fallbacks: Sequence[FallbackRoute] = (),
+    live_station_departures: Sequence[FallbackRoute] = (),
+    exclude_train_numbers: Sequence[str] = (),
+    final_destination: Optional[str] = None,
+) -> EvaluationResult:
+    """Evaluate a single direct train (no incoming connecting leg)."""
+    sched_dep = _normalize_dt(scheduled_departure)
+    telemetry_age_mins, staleness_penalty_mins, telemetry_confidence = (
+        calculate_staleness(last_ping_timestamp, now)
+    )
+    effective_delay_mins = float(reported_delay_mins) + staleness_penalty_mins
+    risk_state = classify_direct_risk(
+        effective_delay_mins, delay_threshold_mins=delay_threshold_mins
+    )
+    # Positive margin = minutes left before hitting delay_threshold_mins
+    margin_mins = float(delay_threshold_mins) - effective_delay_mins
+    effective_arrival = sched_dep + timedelta(minutes=effective_delay_mins)
+    earliest_reachable_departure = sched_dep + timedelta(
+        minutes=max(0.0, reported_delay_mins)
+    )
+    notification = evaluate_notification_transition(
+        current_state=risk_state,
+        margin_mins=margin_mins,
+        last_notified_state=last_notified_state,
+    )
+
+    dest_code = final_destination
+    if not dest_code and route_key and "#" in route_key:
+        dest_code = route_key.split("#", 1)[1]
+
+    if live_station_departures and dest_code:
+        fallbacks = rank_backup_routes(
+            risk_state=risk_state,
+            earliest_reachable_departure=earliest_reachable_departure,
+            final_destination=dest_code,
+            live_departures=live_station_departures,
+            curated_fallbacks=candidate_fallbacks,
+            route_key=route_key,
+            exclude_train_numbers=exclude_train_numbers,
+            limit=2,
+        )
+    else:
+        fallbacks = select_reachable_fallbacks(
+            risk_state=risk_state,
+            earliest_reachable_departure=earliest_reachable_departure,
+            candidate_fallbacks=candidate_fallbacks,
+            route_key=route_key,
+            limit=2,
+        )
+
+    return EvaluationResult(
+        risk_state=risk_state,
+        margin_mins=margin_mins,
+        effective_arrival=effective_arrival,
+        earliest_reachable_departure=earliest_reachable_departure,
+        transfer_buffer_mins=0.0,
+        base_transfer_mins=0.0,
+        profile_modifier_mins=0.0,
+        reported_delay_mins=float(reported_delay_mins),
+        telemetry_age_mins=telemetry_age_mins,
+        staleness_penalty_mins=staleness_penalty_mins,
+        telemetry_confidence=telemetry_confidence,
+        notification=notification,
+        fallbacks=fallbacks,
+    )
+
+
 def evaluate_connection(trip: TripEvaluationInput) -> EvaluationResult:
     """Run the full Fog Mode evaluation pipeline for a two-leg connection."""
     leg1_sched_arr = _normalize_dt(trip.leg1_scheduled_arrival)

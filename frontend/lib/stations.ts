@@ -13,7 +13,7 @@ export const STATIONS = stationsData as StationEntry[];
 
 export const IRCTC_SEARCH_URL = "https://www.irctc.co.in/nget/train-search";
 export const REDBUS_URL = "https://www.redbus.in/";
-export const IRCTC_RETIRING_ROOMS_URL = "https://www.rr.irctctourism.com/";
+export const IRCTC_RETIRING_ROOMS_URL = "https://www.rr.irctc.co.in/";
 
 const MAJOR_HUB_CODES = new Set([
   "NDLS", "CNB", "PRYJ", "BSB", "LKO", "DDU", "PNBE", "HWH", "SDAH",

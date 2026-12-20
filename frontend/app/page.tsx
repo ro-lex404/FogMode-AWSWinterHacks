@@ -16,8 +16,10 @@ import { FogSimulatorControls } from "@/components/FogSimulatorControls";
 import { LandingHero } from "@/components/LandingHero";
 import { MarginBreakdownCard } from "@/components/MarginBreakdownCard";
 import { RescueActionsCard } from "@/components/RescueActionsCard";
+import { RescueAgentCard } from "@/components/RescueAgentCard";
 import { RiskStatusBanner } from "@/components/RiskStatusBanner";
 import { ScrollTrackIndicator } from "@/components/ScrollTrackIndicator";
+import { SupportAgentDrawer } from "@/components/SupportAgentDrawer";
 import { DEMO_PRESETS, TripSetupForm } from "@/components/TripSetupForm";
 import { createTrip, stepTrip } from "@/lib/api";
 import { formatTimeIST } from "@/lib/time";
@@ -180,7 +182,7 @@ export default function FogModeDashboard() {
         <ScrollTrackIndicator />
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-7 sm:px-6">
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-7 pb-24 sm:px-6">
         {error && (
           <div className="flex items-start gap-2.5 rounded-lg border border-[#d98484] bg-[#fdeaea] px-4 py-3 text-xs text-[#881313] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#b91c1c]" />
@@ -210,6 +212,11 @@ export default function FogModeDashboard() {
               trip={activeData.trip}
               evaluation={activeData.evaluation}
               telemetry={activeData.telemetry}
+            />
+
+            <RescueAgentCard
+              trip={activeData.trip}
+              evaluation={activeData.evaluation}
             />
 
             <FallbackRoutesList
@@ -247,10 +254,10 @@ export default function FogModeDashboard() {
         )}
       </main>
 
-      <footer className="mt-10 border-t border-[#d6cfc2] py-5 text-center text-xs text-[#736b5e]">
+      <footer className="mt-10 border-t border-[#d6cfc2] py-5 pb-20 text-center text-xs text-[#736b5e]">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-3 px-4">
-          <span>
-            Fog Mode · Built on AWS Serverless Free Tier (Amplify, API Gateway, Lambda, DynamoDB, EventBridge &amp; SNS)
+          <span className="font-medium text-[#5c5549]">
+            Fog Mode · Winter Rail Protection
           </span>
           <button
             type="button"
@@ -258,7 +265,7 @@ export default function FogModeDashboard() {
             className="tactile-btn inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold"
           >
             <Layers className="h-3 w-3 text-[#1b61c6]" />
-            Architecture
+            Architecture &amp; AWS Stack
           </button>
         </div>
       </footer>
@@ -266,6 +273,11 @@ export default function FogModeDashboard() {
       <ArchitectureModal
         open={showArchModal}
         onClose={() => setShowArchModal(false)}
+      />
+
+      <SupportAgentDrawer
+        activeTrip={activeData?.trip ?? null}
+        activeEvaluation={activeData?.evaluation ?? null}
       />
     </div>
   );

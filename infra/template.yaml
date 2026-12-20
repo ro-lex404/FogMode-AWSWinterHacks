@@ -9,6 +9,15 @@ Parameters:
     Default: ""
     NoEcho: true
     Description: Optional RailRadar API key for live train telemetry (leave blank to use Lokox / Replay).
+  GeminiApiKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: Optional Gemini API key for Rescue Agent synthesis fallback.
+  GeminiModel:
+    Type: String
+    Default: "gemini-3.5-flash-lite"
+    Description: Gemini REST model ID for Rescue Agent synthesis.
 
 Globals:
   Function:
@@ -22,8 +31,15 @@ Globals:
       Variables:
         TRIPS_TABLE_NAME: !Ref FogModeTripsTable
         FALLBACKS_TABLE_NAME: !Ref FogModeFallbacksTable
+        CACHE_TABLE_NAME: !Ref FogModeCacheTable
         SNS_TOPIC_ARN: !Ref FogModeAlertsTopic
         RAILRADAR_API_KEY: !Ref RailRadarApiKey
+        GEMINI_API_KEY: !Ref GeminiApiKey
+        GEMINI_MODEL: !Ref GeminiModel
+        BEDROCK_ENABLED: "false"
+        BEDROCK_REGION: "ap-south-1"
+        BEDROCK_MODEL_ID: "apac.amazon.nova-micro-v1:0"
+        LIVE_POLLING_ENABLED: "false"
 
 Resources:
   # ---------------------------------------------------------------------------
@@ -73,6 +89,21 @@ Resources:
           KeyType: HASH
         - AttributeName: departure_time
           KeyType: RANGE
+
+  FogModeCacheTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-FogModeCache"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: cache_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: cache_key
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
 
   # ---------------------------------------------------------------------------
   # Amazon SNS Topic for Risk Transition Alerts
@@ -170,21 +201,67 @@ Resources:
           Type: Schedule
           Properties:
             Name: !Sub "${AWS::StackName}-EvaluateAllEvery5Mins"
-            Description: Poll active Fog Mode trips every 5 minutes
+            Description: Poll active Fog Mode trips every 5 minutes (disabled by default to protect free-tier quota)
             Schedule: rate(5 minutes)
-            Enabled: true
+            Enabled: false
 
   GetStationDeparturesFunction:
     Type: AWS::Serverless::Function
     Properties:
       Handler: src.handlers.get_station_departures_handler
       Description: On-demand RailRadar live station departures proxy with 15-min TTL cache.
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FogModeCacheTable
       Events:
         GetStationDeparturesApi:
           Type: HttpApi
           Properties:
             ApiId: !Ref FogModeApi
             Path: /stations/{station_code}/departures
+            Method: GET
+
+  AgentAssistFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.handlers.agent_assist_handler
+      Description: Grounded Rescue & Support Agent (Bedrock Nova Micro -> Gemini -> Deterministic).
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref FogModeTripsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref FogModeFallbacksTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FogModeCacheTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource:
+                - !Sub "arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0"
+                - !Sub "arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/apac.amazon.nova-micro-v1:0"
+      Events:
+        AgentAssistApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /agent/assist
+            Method: POST
+
+  GetRoutesBetweenFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.handlers.get_routes_between_handler
+      Description: Cached direct trains lookup between two stations (24h FogModeCache TTL).
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FogModeCacheTable
+      Events:
+        GetRoutesBetweenApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /routes/between
             Method: GET
 
 Outputs:
@@ -197,6 +274,9 @@ Outputs:
   FallbacksTableName:
     Description: DynamoDB table storing curated fallback routes
     Value: !Ref FogModeFallbacksTable
+  CacheTableName:
+    Description: DynamoDB TTL cache table for RailRadar between/station responses
+    Value: !Ref FogModeCacheTable
   AlertsTopicArn:
     Description: SNS topic ARN for risk transition alerts
     Value: !Ref FogModeAlertsTopic

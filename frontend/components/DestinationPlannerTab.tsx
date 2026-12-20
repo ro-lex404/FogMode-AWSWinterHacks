@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   ArrowRight,
   Bus,
+  Clock,
   Compass,
   ExternalLink,
   Info,
@@ -14,6 +15,7 @@ import {
   TrainFront,
 } from "lucide-react";
 import {
+  fetchRoutesBetween,
   fetchStationDepartures,
   type LiveStationDepartureRow,
 } from "@/lib/api";
@@ -24,7 +26,11 @@ import {
   REDBUS_URL,
 } from "@/lib/stations";
 import { formatScheduleTimeIST } from "@/lib/time";
-import type { TransferProfile } from "@/lib/types";
+import type {
+  RoutesBetweenResponse,
+  RoutesBetweenTrain,
+  TransferProfile,
+} from "@/lib/types";
 import { StationCombobox } from "./StationCombobox";
 import type { DemoPreset } from "./TripSetupForm";
 
@@ -35,10 +41,16 @@ interface DestinationPlannerTabProps {
   loading: boolean;
   onChangeProfile: (profile: TransferProfile) => void;
   onLaunchPreset: (preset: DemoPreset) => Promise<void>;
+  onSelectDirectTrain: (
+    junctionCode: string,
+    destinationCode: string,
+    train: RoutesBetweenTrain
+  ) => void;
   onSelectLiveTrain: (
     junctionCode: string,
     destinationCode: string,
-    dep: LiveStationDepartureRow
+    dep: LiveStationDepartureRow,
+    usedActualTerminus: boolean
   ) => void;
   onSwitchToTicketTab: (junctionCode: string, destinationCode: string) => void;
 }
@@ -62,6 +74,19 @@ const PRESET_ORIGINS: Record<string, string[]> = {
   "ndls-jammu": ["NDLS", "BCT", "MMCT"],
 };
 
+function formatDuration(mins: number): string {
+  if (!mins || mins <= 0) return "";
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+function formatBetweenSource(source: string): string {
+  if (source === "RAILRADAR_BETWEEN") return "RAILRADAR SCHEDULE";
+  if (source === "FIXTURE_BETWEEN") return "VERIFIED FIXTURE";
+  return "CURATED FALLBACK";
+}
+
 export function DestinationPlannerTab({
   presets,
   profile,
@@ -69,15 +94,15 @@ export function DestinationPlannerTab({
   loading,
   onChangeProfile,
   onLaunchPreset,
+  onSelectDirectTrain,
   onSelectLiveTrain,
   onSwitchToTicketTab,
 }: DestinationPlannerTabProps) {
   const [fromCode, setFromCode] = useState("CNB");
   const [toCode, setToCode] = useState("BSB");
-  const [searchedPair, setSearchedPair] = useState<{
-    from: string;
-    to: string;
-  } | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [betweenResult, setBetweenResult] = useState<RoutesBetweenResponse | null>(null);
   const [boardLoading, setBoardLoading] = useState(false);
   const [boardError, setBoardError] = useState<string | null>(null);
   const [departures, setDepartures] = useState<LiveStationDepartureRow[]>([]);
@@ -94,14 +119,15 @@ export function DestinationPlannerTab({
     );
   };
 
-  const handleFindAndProtect = async () => {
-    const f = fromCode.trim().toUpperCase();
-    const t = toCode.trim().toUpperCase();
+  const runBetweenSearch = async (from: string, to: string) => {
+    const f = from.trim().toUpperCase();
+    const t = to.trim().toUpperCase();
     if (!f || !t) return;
 
     const matched = findMatchingPreset(f, t);
     if (matched) {
-      setSearchedPair(null);
+      setBetweenResult(null);
+      setSearchError(null);
       await onLaunchPreset({
         ...matched,
         payload: { ...matched.payload, transfer_profile: profile },
@@ -109,9 +135,21 @@ export function DestinationPlannerTab({
       return;
     }
 
-    setSearchedPair({ from: f, to: t });
+    setSearching(true);
+    setSearchError(null);
+    setBetweenResult(null);
     setDepartures([]);
     setBoardError(null);
+    try {
+      const resp = await fetchRoutesBetween(f, t);
+      setBetweenResult(resp);
+    } catch (err) {
+      setSearchError(
+        err instanceof Error ? err.message : "Could not search direct trains."
+      );
+    } finally {
+      setSearching(false);
+    }
   };
 
   const handleLoadStationBoard = async (junction: string) => {
@@ -136,17 +174,17 @@ export function DestinationPlannerTab({
     }
   };
 
-  const fromStation = findStation(searchedPair?.from ?? fromCode);
-  const toStation = findStation(searchedPair?.to ?? toCode);
-  const originQuery = fromStation
-    ? `${fromStation.name} railway station`
-    : `${fromCode || "New Delhi"} railway station`;
-  const destQuery = toStation
-    ? `${toStation.name} railway station`
-    : `${toCode || "Varanasi"} railway station`;
-
   const activeProfileDetail =
     profileOptions.find((opt) => opt.value === profile)?.detail ?? "";
+
+  const displayFrom = betweenResult?.from_code ?? fromCode;
+  const displayTo = betweenResult?.to_code ?? toCode;
+  const fromStation = findStation(displayFrom);
+  const toStation = findStation(displayTo);
+  const fromName = fromStation?.name ?? displayFrom;
+  const toName = toStation?.name ?? displayTo;
+  const originQuery = `${fromName} railway station`;
+  const destQuery = `${toName} railway station`;
 
   return (
     <div className="space-y-4">
@@ -158,7 +196,8 @@ export function DestinationPlannerTab({
             placeholder="e.g. Kanpur, Bangalore, SBC"
             onChange={(code) => {
               setFromCode(code);
-              setSearchedPair(null);
+              setBetweenResult(null);
+              setSearchError(null);
             }}
           />
           <StationCombobox
@@ -167,7 +206,8 @@ export function DestinationPlannerTab({
             placeholder="e.g. Varanasi, Madras, MAS"
             onChange={(code) => {
               setToCode(code);
-              setSearchedPair(null);
+              setBetweenResult(null);
+              setSearchError(null);
             }}
           />
           <label className="block text-xs font-medium text-[#464037]">
@@ -205,7 +245,8 @@ export function DestinationPlannerTab({
                   } else if (chip.code !== fromCode) {
                     setToCode(chip.code);
                   }
-                  setSearchedPair(null);
+                  setBetweenResult(null);
+                  setSearchError(null);
                 }}
                 className="rounded border border-[#c4bdb0] bg-[#e9e4da] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#3f3a31] hover:border-[#1b61c6] hover:text-[#1b61c6]"
               >
@@ -216,57 +257,148 @@ export function DestinationPlannerTab({
 
           <button
             type="button"
-            disabled={loading || !fromCode.trim() || !toCode.trim()}
-            onClick={handleFindAndProtect}
+            disabled={loading || searching || !fromCode.trim() || !toCode.trim()}
+            onClick={() => void runBetweenSearch(fromCode, toCode)}
             className="tactile-btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold disabled:opacity-50"
           >
-            <Rocket className="h-3.5 w-3.5" />
-            {loading ? "Checking Corridor..." : "Find Connections & Protect"}
+            {searching ? (
+              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Rocket className="h-3.5 w-3.5" />
+            )}
+            {searching || loading ? "Checking Corridor..." : "Find Connections & Protect"}
           </button>
         </div>
       </div>
 
-      {/* Honest Fallback Notice when pair isn't in curated presets */}
-      {searchedPair && (
-        <div className="tactile-recessed space-y-3 rounded-lg p-4">
-          <div className="flex items-start gap-2.5 text-xs text-[#3c372f]">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#1b61c6]" />
-            <div className="space-y-1">
-              <p className="font-semibold text-[#1f1d1a]">
-                No curated 2-leg timetable cached for{" "}
-                <span className="font-mono">{searchedPair.from}</span>{" "}
-                <ArrowRight className="inline h-3 w-3" />{" "}
-                <span className="font-mono">{searchedPair.to}</span> yet — jump
-                straight to live station departures &amp; booking links below or
-                switch to &ldquo;I Have a Ticket&rdquo;.
-              </p>
-              <div className="flex flex-wrap items-center gap-2 pt-1.5">
-                <button
-                  type="button"
-                  disabled={boardLoading}
-                  onClick={() => handleLoadStationBoard(searchedPair.from)}
-                  className="tactile-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
-                >
-                  {boardLoading ? (
-                    <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#1b61c6]" />
-                  ) : (
-                    <Radio className="h-3.5 w-3.5 text-[#1b61c6]" />
-                  )}
-                  Load Live Departures at {searchedPair.from}
-                </button>
+      {searchError && (
+        <p className="rounded-lg border border-[#d4aa5b] bg-[#fcf2db] px-3.5 py-2.5 text-xs text-[#7c3d0b]">
+          {searchError}
+        </p>
+      )}
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    onSwitchToTicketTab(searchedPair.from, searchedPair.to)
-                  }
-                  className="tactile-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold"
-                >
-                  <Ticket className="h-3.5 w-3.5 text-[#1b61c6]" />
-                  Switch to &ldquo;I Have a Ticket&rdquo;
-                </button>
+      {/* Real Direct Trains Result or Honest Empty State */}
+      {betweenResult && (
+        <div className="tactile-recessed space-y-3.5 rounded-lg p-4">
+          {betweenResult.direct_trains.length > 0 ? (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold text-[#1f1d1a]">
+                  Direct Trains ({betweenResult.from_code}{" "}
+                  <ArrowRight className="inline h-3 w-3" />{" "}
+                  {betweenResult.to_code})
+                </h3>
+                <span className="rounded border border-[#bfb7a8] bg-[#e9e4da] px-2 py-0.5 font-mono text-[10px] font-bold text-[#4b453b]">
+                  {formatBetweenSource(betweenResult.source)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {betweenResult.direct_trains.map((train) => (
+                  <button
+                    key={`${train.train_number}-${train.departure_iso}`}
+                    type="button"
+                    onClick={() =>
+                      onSelectDirectTrain(
+                        betweenResult.from_code,
+                        betweenResult.to_code,
+                        train
+                      )
+                    }
+                    className="tactile-btn flex flex-col justify-between gap-2 rounded-lg p-3 text-left"
+                  >
+                    <div className="w-full space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-xs font-semibold text-[#1f1d1a]">
+                          <span className="font-mono text-[#1b61c6]">
+                            {train.train_number}
+                          </span>{" "}
+                          {train.train_name}
+                        </span>
+                        {train.duration_min > 0 && (
+                          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] text-[#645d50]">
+                            <Clock className="h-3 w-3" />
+                            {formatDuration(train.duration_min)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="font-mono text-[11px] font-semibold text-[#1b61c6]">
+                        {train.date_label} · {train.departure_label} →{" "}
+                        {train.arrival_label}
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#645d50]">
+                        <span>Runs: {train.run_days.join(", ").toUpperCase()}</span>
+                        <span className="font-mono font-semibold text-[#2b2721]">
+                          Est. ₹{train.fare.min_inr}–₹{train.fare.max_inr} (
+                          {train.fare.classes_label})
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                ))}
               </div>
             </div>
+          ) : (
+            <div className="space-y-2.5">
+              <div className="flex items-start gap-2.5 text-xs text-[#3c372f]">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#1b61c6]" />
+                <div className="space-y-1">
+                  <p className="font-semibold text-[#1f1d1a]">
+                    No direct trains run between {fromName} ({betweenResult.from_code}) and{" "}
+                    {toName} ({betweenResult.to_code}).
+                  </p>
+                  <p className="text-[11px] text-[#5c5549]">
+                    Try a nearby major hub below, switch to &ldquo;I Have a Ticket&rdquo;,
+                    or browse alternate booking links.
+                  </p>
+                </div>
+              </div>
+
+              {betweenResult.nearest_destination_hubs.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  {betweenResult.nearest_destination_hubs.map((hub) => (
+                    <button
+                      key={hub.code}
+                      type="button"
+                      onClick={() => {
+                        setToCode(hub.code);
+                        void runBetweenSearch(betweenResult.from_code, hub.code);
+                      }}
+                      className="tactile-btn rounded-md px-2.5 py-1.5 text-[11px] font-semibold"
+                    >
+                      Try {hub.name} ({hub.code}) · {hub.distance_km} km away
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Secondary Explicit Unfiltered Live Departures Toggle */}
+          <div className="flex flex-wrap items-center gap-2 border-t border-[#d4cec2] pt-3">
+            <button
+              type="button"
+              disabled={boardLoading}
+              onClick={() => handleLoadStationBoard(betweenResult.from_code)}
+              className="tactile-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-semibold disabled:opacity-50"
+            >
+              {boardLoading ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#1b61c6]" />
+              ) : (
+                <Radio className="h-3.5 w-3.5 text-[#1b61c6]" />
+              )}
+              Browse all live departures at {betweenResult.from_code} (any destination)
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onSwitchToTicketTab(betweenResult.from_code, betweenResult.to_code)
+              }
+              className="tactile-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-semibold"
+            >
+              <Ticket className="h-3.5 w-3.5 text-[#1b61c6]" />
+              Switch to &ldquo;I Have a Ticket&rdquo;
+            </button>
           </div>
 
           {boardError && (
@@ -276,14 +408,20 @@ export function DestinationPlannerTab({
           )}
 
           {departures.length > 0 && (
-            <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {departures.slice(0, 6).map((dep) => (
                 <button
                   key={`${dep.train_number}-${dep.departure_time}`}
                   type="button"
-                  onClick={() =>
-                    onSelectLiveTrain(searchedPair.from, searchedPair.to, dep)
-                  }
+                  onClick={() => {
+                    const actualDest = dep.terminus || betweenResult.to_code;
+                    onSelectLiveTrain(
+                      betweenResult.from_code,
+                      actualDest,
+                      dep,
+                      Boolean(dep.terminus && dep.terminus !== betweenResult.to_code)
+                    );
+                  }}
                   className="tactile-btn flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left"
                 >
                   <div className="min-w-0">
@@ -306,7 +444,7 @@ export function DestinationPlannerTab({
             </div>
           )}
 
-          {/* 1-Click External Deep Links (Zero Dead Ends) */}
+          {/* External Search Links */}
           <div className="flex flex-wrap items-center gap-2 border-t border-[#d4cec2] pt-3">
             <a
               href={IRCTC_SEARCH_URL}
@@ -344,7 +482,7 @@ export function DestinationPlannerTab({
               className="tactile-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold"
             >
               <Compass className="h-3.5 w-3.5 text-[#157347]" />
-              Google Maps Route
+              Google Maps Transit
               <ExternalLink className="h-3 w-3 text-[#645d50]" />
             </a>
           </div>

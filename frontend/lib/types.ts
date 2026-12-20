@@ -84,8 +84,110 @@ export interface AlertDispatchResult {
   message?: string;
 }
 
+export type AgentSynthesizer =
+  | "BEDROCK_NOVA_MICRO"
+  | "GEMINI_FLASH_LITE"
+  | "DETERMINISTIC_FALLBACK"
+  | string;
+
+export interface IndicativeFare {
+  min_inr: number;
+  max_inr: number;
+  classes_label: string;
+  source: "ESTIMATED_DISTANCE" | string;
+  disclaimer: string;
+}
+
+export interface AgentConnectionOption {
+  train_number: string;
+  train_name: string;
+  departure_iso: string;
+  arrival_iso: string;
+  date_label: string;
+  departure_label: string;
+  arrival_label: string;
+  duration_min: number;
+  distance_km: number;
+  train_type: string;
+  total_halts: number;
+  run_days: string[];
+  source: "RAILRADAR_BETWEEN" | "FIXTURE_BETWEEN" | "CURATED_FALLBACK" | string;
+  indicative_fare?: IndicativeFare;
+}
+
+export interface BoardingPoint {
+  code: string;
+  name: string;
+  state: string;
+  distance_km: number;
+  is_primary_junction: boolean;
+  platform: string | null;
+  maps_url: string;
+}
+
+export interface FaqSnippet {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface AgentBrief {
+  trigger_state: string;
+  synthesizer: AgentSynthesizer;
+  summary: string;
+  next_connections: AgentConnectionOption[];
+  boarding_points: BoardingPoint[];
+  faq_used: FaqSnippet[];
+  generated_at: string;
+}
+
+export interface AgentAssistPayload {
+  trip_id?: string;
+  junction_code?: string;
+  destination_code?: string;
+  earliest_iso?: string;
+  question?: string;
+  user_lat?: number;
+  user_lng?: number;
+  include_live_lookup?: boolean;
+  telemetry_mode?: TelemetryMode;
+}
+
+export interface RoutesBetweenTrain {
+  train_number: string;
+  train_name: string;
+  train_type: string;
+  departure_iso: string;
+  arrival_iso: string;
+  departure_label: string;
+  arrival_label: string;
+  date_label: string;
+  duration_min: number;
+  distance_km: number;
+  run_days: string[];
+  source: "RAILRADAR_BETWEEN" | "FIXTURE_BETWEEN" | "CURATED_FALLBACK" | string;
+  fare: IndicativeFare;
+}
+
+export interface NearestHubOption {
+  code: string;
+  name: string;
+  distance_km: number;
+}
+
+export interface RoutesBetweenResponse {
+  from_code: string;
+  to_code: string;
+  source: "RAILRADAR_BETWEEN" | "FIXTURE_BETWEEN" | "CURATED_FALLBACK" | "NONE" | string;
+  direct_trains: RoutesBetweenTrain[];
+  nearest_destination_hubs: NearestHubOption[];
+}
+
+export type TripType = "CONNECTION" | "DIRECT";
+
 export interface TripRecord {
   trip_id: string;
+  trip_type?: TripType;
   user_email: string;
   leg1_train: string;
   leg2_train: string;
@@ -95,6 +197,7 @@ export interface TripRecord {
   destination_code: string;
   transfer_profile: TransferProfile;
   base_transfer_mins: number;
+  delay_threshold_min?: number;
   telemetry_mode: TelemetryMode;
   replay_step: number;
   active: boolean;
@@ -103,6 +206,7 @@ export interface TripRecord {
   last_notified_at: string | null;
   margin_mins: number;
   telemetry_confidence: TelemetryConfidence;
+  agent_brief?: AgentBrief | null;
   last_updated_at: string;
 }
 
@@ -120,6 +224,7 @@ export interface TripApiResponse {
 }
 
 export interface CreateTripPayload {
+  trip_type?: TripType;
   leg1_train: string;
   leg2_train: string;
   leg1_scheduled_arrival: string;
@@ -128,6 +233,7 @@ export interface CreateTripPayload {
   destination_code: string;
   transfer_profile: TransferProfile;
   base_transfer_mins?: number;
+  delay_threshold_min?: number;
   user_email?: string;
   telemetry_mode: TelemetryMode;
 }

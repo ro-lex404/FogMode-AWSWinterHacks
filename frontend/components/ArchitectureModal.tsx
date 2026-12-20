@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Cpu, Layers, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Bot, Cpu, Layers, ShieldCheck, X } from "lucide-react";
 
 interface ArchitectureModalProps {
   open: boolean;
@@ -8,10 +8,11 @@ interface ArchitectureModalProps {
 }
 
 const FLOW_NODES = [
-  "AWS Amplify (Next.js)",
+  "AWS Amplify (Static Export)",
   "API Gateway (HTTP API)",
-  "Lambda (Python 3.12)",
-  "DynamoDB / EventBridge 5m / SNS",
+  "Lambda (Python 3.13)",
+  "DynamoDB + FogModeCache (TTL)",
+  "EventBridge (disabled) / SNS",
 ];
 
 export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
@@ -26,14 +27,14 @@ export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
       onClick={onClose}
     >
       <div
-        className="tactile-panel w-full max-w-xl overflow-hidden rounded-xl"
+        className="tactile-panel w-full max-w-2xl overflow-hidden rounded-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[#b9b1a2] bg-gradient-to-b from-[#f4f1ea] to-[#e5e0d6] px-5 py-3">
           <div className="flex items-center gap-2">
             <Layers className="h-4 w-4 text-[#1b61c6]" />
             <h3 className="text-sm font-semibold text-[#23201b]">
-              Fog Mode · AWS Serverless Architecture
+              Fog Mode · AWS Serverless Architecture &amp; Rescue Agent
             </h3>
           </div>
           <button
@@ -50,7 +51,7 @@ export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
           {/* Serverless Flow */}
           <div>
             <div className="mb-2 font-mono text-[11px] font-semibold uppercase tracking-wide text-[#645d50]">
-              Serverless Request &amp; Event Flow (100% Free Tier)
+              Serverless Request &amp; Event Flow (Free Tier)
             </div>
             <div className="tactile-recessed flex flex-wrap items-center gap-1.5 rounded-lg p-3 font-mono text-[11px] font-semibold text-[#1f1d1a]">
               {FLOW_NODES.map((node, idx) => (
@@ -66,6 +67,23 @@ export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
             </div>
           </div>
 
+          {/* Hybrid Rescue Agent Chain */}
+          <div className="tactile-subframe space-y-1.5 rounded-lg p-3.5">
+            <div className="flex items-center gap-1.5 font-semibold text-[#1f1d1a]">
+              <Bot className="h-4 w-4 text-[#1b61c6]" />
+              Hybrid Rescue Agent (Grounded Tools + Synthesizer Chain)
+            </div>
+            <p className="leading-relaxed text-[#544d42]">
+              Runs 4 deterministic Python tools first (connections, distance-based indicative
+              fares, Haversine boarding hubs, FAQ retrieval), strips PII, then synthesizes via:{" "}
+              <strong>Bedrock Nova Micro</strong>{" "}
+              <span className="text-[#756d5f]">(gated behind account verification)</span> →{" "}
+              <strong>Gemini 3.5 Flash-Lite</strong>{" "}
+              <span className="text-[#756d5f]">(external API)</span> →{" "}
+              <strong>Deterministic Fallback</strong>.
+            </p>
+          </div>
+
           {/* Core Engineering Guardrails */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="tactile-subframe space-y-1 rounded-lg p-3">
@@ -76,7 +94,7 @@ export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
               <p className="leading-relaxed text-[#544d42]">
                 Ping age <code className="font-mono">&gt;15m</code> adds{" "}
                 <code className="font-mono">(age − 15) × 0.75</code>, capped at{" "}
-                <code className="font-mono">45m</code>, to protect against blind fog ETAs.
+                <code className="font-mono">45m</code>, to guard against blind fog ETAs.
               </p>
             </div>
 
@@ -94,12 +112,13 @@ export function ArchitectureModal({ open, onClose }: ArchitectureModalProps) {
             <div className="tactile-subframe space-y-1 rounded-lg p-3">
               <div className="flex items-center gap-1.5 font-semibold text-[#1f1d1a]">
                 <Layers className="h-3.5 w-3.5 text-[#b45309]" />
-                Quota Protection
+                Quota Protections
               </div>
               <p className="leading-relaxed text-[#544d42]">
-                RailRadar live station departures use a{" "}
-                <code className="font-mono">15m</code> in-memory TTL cache per warm
-                container, on-demand only—never called in EventBridge 5m polls or Replay.
+                <code className="font-mono">24h</code> <code className="font-mono">/between</code>{" "}
+                cache, <code className="font-mono">15m</code> <code className="font-mono">/stations/live</code>{" "}
+                cache, zero <code className="font-mono">/fare</code> calls, and{" "}
+                <code className="font-mono">LIVE_POLLING_ENABLED=false</code> guard.
               </p>
             </div>
           </div>

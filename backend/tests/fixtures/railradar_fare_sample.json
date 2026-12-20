@@ -1,0 +1,1 @@
+{"success":false,"error":{"code":"PLAN_UPGRADE_REQUIRED","message":"Live Seat Availability, Fare and PNR endpoints require an active Developer, Growth, or Scale subscription. Please upgrade your plan at /developers/plans to access."},"meta":{"timestamp":"2026-12-19T15:38:14+05:30","traceId":"d81077e4-7767-41b3-9e8f-21b8d338d2a4"}}

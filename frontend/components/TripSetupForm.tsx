@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronUp,
@@ -16,7 +16,11 @@ import {
 import type { LiveStationDepartureRow } from "@/lib/api";
 import { parseIrctcSms, SAMPLE_IRCTC_SMS } from "@/lib/smsParser";
 import { formatTimeIST, isoToISTInputTime, istInputTimeToIso } from "@/lib/time";
-import type { CreateTripPayload, TransferProfile } from "@/lib/types";
+import type {
+  CreateTripPayload,
+  RoutesBetweenTrain,
+  TransferProfile,
+} from "@/lib/types";
 import { DestinationPlannerTab } from "./DestinationPlannerTab";
 import { StationCombobox } from "./StationCombobox";
 
@@ -175,11 +179,13 @@ const PROFILE_OPTIONS: Array<{
 
 export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
   const [activeTab, setActiveTab] = useState<"destination" | "tickets">("destination");
+  const [tripType, setTripType] = useState<"CONNECTION" | "DIRECT">("CONNECTION");
   const [form, setForm] = useState<CreateTripPayload>(DEMO_PRESETS[0].payload);
   const [showManualFields, setShowManualFields] = useState(false);
   const [showTimeEditor, setShowTimeEditor] = useState(false);
   const [smsText, setSmsText] = useState("");
   const [smsStatus, setSmsStatus] = useState<string | null>(null);
+  const incomingTrainRef = useRef<HTMLInputElement>(null);
 
   const leg1TimeIST = isoToISTInputTime(form.leg1_scheduled_arrival);
   const leg2TimeIST = isoToISTInputTime(form.leg2_scheduled_departure);
@@ -217,10 +223,42 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
     });
   };
 
+  const focusIncomingTrain = () => {
+    setTimeout(() => incomingTrainRef.current?.focus(), 60);
+  };
+
+  const handleSelectDirectTrain = (
+    junctionCode: string,
+    destinationCode: string,
+    train: RoutesBetweenTrain
+  ) => {
+    const corridorKey = `${junctionCode.toUpperCase()}#${destinationCode.toUpperCase()}`;
+    setTripType("DIRECT");
+    setForm((prev) => ({
+      ...prev,
+      trip_type: "DIRECT",
+      leg1_train: train.train_number,
+      leg2_train: train.train_number,
+      junction_code: junctionCode.toUpperCase(),
+      destination_code: destinationCode.toUpperCase(),
+      leg1_scheduled_arrival: train.departure_iso,
+      leg2_scheduled_departure: train.departure_iso,
+      telemetry_mode: CURATED_REPLAY_CORRIDORS.has(corridorKey)
+        ? prev.telemetry_mode
+        : "LIVE",
+    }));
+    setActiveTab("tickets");
+    setShowManualFields(true);
+    setSmsStatus(
+      `Ready to monitor direct train ${train.train_number} (${train.train_name}) from ${junctionCode.toUpperCase()} → ${destinationCode.toUpperCase()}.`
+    );
+  };
+
   const handleSelectLiveTrain = (
     junctionCode: string,
     destinationCode: string,
-    dep: LiveStationDepartureRow
+    dep: LiveStationDepartureRow,
+    usedActualTerminus: boolean
   ) => {
     const depDate = new Date(dep.departure_time);
     const estArr = new Date(depDate.getTime() - 60 * 60 * 1000);
@@ -229,7 +267,6 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
 
     setForm((prev) => ({
       ...prev,
-      // Never attach unrelated default North India train 12302 to a different junction
       leg1_train: "",
       leg2_train: dep.train_number,
       junction_code: junctionCode.toUpperCase(),
@@ -243,8 +280,11 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
     setActiveTab("tickets");
     setShowManualFields(true);
     setSmsStatus(
-      `Selected ${dep.train_number} (${dep.train_name}) from ${junctionCode.toUpperCase()} — add your incoming train number to monitor the connection.`
+      usedActualTerminus
+        ? `Selected ${dep.train_number} (${dep.train_name}) from ${junctionCode.toUpperCase()} — updated Final Destination to its actual terminus ${destinationCode.toUpperCase()}. Add your incoming train number.`
+        : `Selected ${dep.train_number} (${dep.train_name}) from ${junctionCode.toUpperCase()} — add your incoming train number to monitor the connection.`
     );
+    focusIncomingTrain();
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -253,7 +293,16 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
     const safeMode = CURATED_REPLAY_CORRIDORS.has(corridorKey)
       ? form.telemetry_mode
       : "LIVE";
-    await onSubmit({ ...form, telemetry_mode: safeMode });
+    await onSubmit({
+      ...form,
+      trip_type: tripType,
+      leg1_train: tripType === "DIRECT" ? form.leg2_train : form.leg1_train,
+      leg1_scheduled_arrival:
+        tripType === "DIRECT"
+          ? form.leg2_scheduled_departure
+          : form.leg1_scheduled_arrival,
+      telemetry_mode: safeMode,
+    });
   };
 
   const launchPreset = async (preset: DemoPreset) => {
@@ -312,6 +361,7 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
               setForm((prev) => ({ ...prev, transfer_profile }))
             }
             onLaunchPreset={launchPreset}
+            onSelectDirectTrain={handleSelectDirectTrain}
             onSelectLiveTrain={handleSelectLiveTrain}
             onSwitchToTicketTab={(junctionCode, destinationCode) => {
               const corridorKey = `${junctionCode.toUpperCase()}#${destinationCode.toUpperCase()}`;
@@ -334,6 +384,47 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
           />
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Segmented Trip Type Switch */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="tactile-recessed inline-flex rounded-lg p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setTripType("CONNECTION")}
+                  className={`rounded-md px-3 py-1 font-semibold transition ${
+                    tripType === "CONNECTION"
+                      ? "tactile-btn-primary"
+                      : "text-[#544d42] hover:text-[#1f1d1a]"
+                  }`}
+                >
+                  2-Leg Connection
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTripType("DIRECT")}
+                  className={`rounded-md px-3 py-1 font-semibold transition ${
+                    tripType === "DIRECT"
+                      ? "tactile-btn-primary"
+                      : "text-[#544d42] hover:text-[#1f1d1a]"
+                  }`}
+                >
+                  Single Direct Train
+                </button>
+              </div>
+              {tripType === "DIRECT" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTripType("CONNECTION");
+                    setForm((prev) => ({ ...prev, leg1_train: "" }));
+                    focusIncomingTrain();
+                  }}
+                  className="text-xs font-semibold text-[#1b61c6] hover:underline"
+                >
+                  + Connecting from an earlier train? Switch to 2-Leg Connection
+                </button>
+              )}
+            </div>
+
             {/* Primary Flow in Tickets Tab: Paste IRCTC SMS */}
             <div className="tactile-subframe space-y-2.5 rounded-lg p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -361,8 +452,8 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
               )}
             </div>
 
-            {/* Profile + Email */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {/* Profile + Delay Threshold + Email */}
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-[1.2fr_0.9fr_1fr]">
               <label className="block text-xs font-medium text-[#464037]">
                 Who is travelling? (10m base + profile)
                 <select
@@ -377,6 +468,25 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
                       {opt.label}
                     </option>
                   ))}
+                </select>
+              </label>
+
+              <label className="block text-xs font-medium text-[#464037]">
+                Rescue Agent Trigger
+                <select
+                  value={form.delay_threshold_min ?? 30}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      delay_threshold_min: Number(e.target.value),
+                    })
+                  }
+                  className="tactile-btn mt-1 w-full rounded-md px-2.5 py-1.5 text-xs font-medium text-[#1f1d1a] focus:border-[#1b61c6] focus:outline-none"
+                >
+                  <option value={15}>AT RISK or ≥ 15m delay</option>
+                  <option value={30}>AT RISK or ≥ 30m delay</option>
+                  <option value={45}>AT RISK or ≥ 45m delay</option>
+                  <option value={60}>AT RISK or ≥ 60m delay</option>
                 </select>
               </label>
 
@@ -402,8 +512,9 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
                 className="flex w-full items-center justify-between text-xs font-semibold text-[#332e27]"
               >
                 <span>
-                  Enter train numbers manually ({form.leg1_train} → {form.junction_code} →{" "}
-                  {form.leg2_train})
+                  {tripType === "DIRECT"
+                    ? `Direct train details (${form.leg2_train.trim() || "Train"} · ${form.junction_code} → ${form.destination_code})`
+                    : `Enter train numbers manually (${form.leg1_train.trim() || "Incoming"} → ${form.junction_code} → ${form.leg2_train.trim() || "Connecting"})`}
                 </span>
                 {showManualFields ? (
                   <ChevronUp className="h-4 w-4 text-[#645d50]" />
@@ -421,36 +532,43 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
                       </option>
                     ))}
                   </datalist>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div
+                    className={`grid grid-cols-1 gap-3 ${
+                      tripType === "DIRECT" ? "sm:grid-cols-3" : "sm:grid-cols-4"
+                    }`}
+                  >
+                    {tripType === "CONNECTION" && (
+                      <label className="block text-xs font-medium text-[#464037]">
+                        Incoming Train
+                        <input
+                          ref={incomingTrainRef}
+                          required
+                          list="train-hints"
+                          placeholder="e.g. 12302"
+                          value={form.leg1_train}
+                          onChange={(e) => setForm({ ...form, leg1_train: e.target.value })}
+                          className="tactile-recessed mt-1 w-full rounded-md px-2.5 py-1.5 font-mono text-xs text-[#1f1d1a] placeholder:font-sans placeholder:text-[#968e80] focus:border-[#1b61c6] focus:outline-none"
+                        />
+                      </label>
+                    )}
                     <label className="block text-xs font-medium text-[#464037]">
-                      Incoming Train
+                      {tripType === "DIRECT" ? "Train Number" : "Connecting Train"}
                       <input
                         required
                         list="train-hints"
-                        placeholder="Enter your incoming train number"
-                        value={form.leg1_train}
-                        onChange={(e) => setForm({ ...form, leg1_train: e.target.value })}
-                        className="tactile-recessed mt-1 w-full rounded-md px-2.5 py-1.5 font-mono text-xs text-[#1f1d1a] placeholder:font-sans placeholder:text-[#968e80] focus:border-[#1b61c6] focus:outline-none"
-                      />
-                    </label>
-                    <label className="block text-xs font-medium text-[#464037]">
-                      Connecting Train
-                      <input
-                        required
-                        list="train-hints"
-                        placeholder="Enter connecting train"
+                        placeholder={tripType === "DIRECT" ? "e.g. 20625" : "Enter connecting train"}
                         value={form.leg2_train}
                         onChange={(e) => setForm({ ...form, leg2_train: e.target.value })}
                         className="tactile-recessed mt-1 w-full rounded-md px-2.5 py-1.5 font-mono text-xs text-[#1f1d1a] placeholder:font-sans placeholder:text-[#968e80] focus:border-[#1b61c6] focus:outline-none"
                       />
                     </label>
                     <StationCombobox
-                      label="Junction Station"
+                      label={tripType === "DIRECT" ? "Boarding Station" : "Junction Station"}
                       value={form.junction_code}
                       onChange={(code) => setForm({ ...form, junction_code: code })}
                     />
                     <StationCombobox
-                      label="Final Destination"
+                      label="Destination"
                       value={form.destination_code}
                       onChange={(code) => setForm({ ...form, destination_code: code })}
                     />
@@ -512,7 +630,11 @@ export function TripSetupForm({ loading, onSubmit }: TripSetupFormProps) {
                 className="tactile-btn-primary inline-flex items-center gap-2 rounded-lg px-5 py-2 text-xs font-semibold disabled:opacity-50"
               >
                 <Rocket className="h-3.5 w-3.5" />
-                {loading ? "Starting Monitor..." : "Monitor Connection"}
+                {loading
+                  ? "Starting Monitor..."
+                  : tripType === "DIRECT"
+                  ? "Monitor Train"
+                  : "Monitor Connection"}
               </button>
             </div>
           </form>

@@ -16,11 +16,22 @@ DEFAULT_REPLAY_DATA_PATH = (
     Path(__file__).resolve().parent.parent / "data" / "replay_scenarios.json"
 )
 RAILRADAR_BASE_URL = "https://api.railradar.in/v1/trains"
+RAILRADAR_BETWEEN_BASE_URL = "https://api.railradar.in/v1/trains/between"
 RAILRADAR_STATIONS_BASE_URL = "https://api.railradar.in/v1/stations"
 LOKOX_LIVE_STATUS_URL = "https://lokox.devh.in/api/v1/train/live/status"
 DEFAULT_LIVE_TIMEOUT_SECS = 4.0
 DEFAULT_STATION_CACHE_TTL_SECS = 900  # 15 minutes
+DEFAULT_BETWEEN_CACHE_TTL_SECS = 86400  # 24 hours
 IST = timezone(timedelta(hours=5, minutes=30))
+DEFAULT_BETWEEN_FIXTURE_PATH = (
+    Path(__file__).resolve().parent.parent
+    / "tests"
+    / "fixtures"
+    / "railradar_between_sample.json"
+)
+DEFAULT_FALLBACK_ROUTES_PATH = (
+    Path(__file__).resolve().parent.parent / "data" / "fallback_routes.json"
+)
 
 DataSourceType = Literal["LIVE_API", "REPLAY_SIMULATION", "FALLBACK_CACHE"]
 
@@ -633,3 +644,97 @@ def fetch_station_departures(
         return departures
     except (HTTPError, URLError, TimeoutError, ValueError, OSError, KeyError):
         return []
+
+
+def fetch_trains_between(
+    from_code: str,
+    to_code: str,
+    *,
+    allow_live: bool = False,
+    railradar_api_key: Optional[str] = None,
+    between_base_url: str = RAILRADAR_BETWEEN_BASE_URL,
+    timeout_secs: float = DEFAULT_LIVE_TIMEOUT_SECS,
+    shared_cache: Any = None,
+    http_fetcher: Optional[HttpFetcher] = None,
+    fixture_path: Path = DEFAULT_BETWEEN_FIXTURE_PATH,
+    fallback_routes_path: Path = DEFAULT_FALLBACK_ROUTES_PATH,
+) -> tuple[list[dict[str, Any]], str]:
+    """Fetch train schedule entries between two stations with 24h TTL caching.
+
+    Resolution order:
+      1. Shared cache (`BETWEEN#{from}#{to}`, TTL 86400s)
+      2. Live RailRadar `GET /v1/trains/between/{from}/{to}` (ONLY if allow_live=True
+         and RAILRADAR_API_KEY is configured)
+      3. Verified fixture (`railradar_between_sample.json`) for SBC -> MAS
+      4. Curated `backend/data/fallback_routes.json` entries for the corridor
+
+    Returns:
+        (raw_entries, source_tag) where source_tag is one of:
+        "RAILRADAR_BETWEEN" | "FIXTURE_BETWEEN" | "CURATED_FALLBACK"
+    """
+    src = from_code.strip().upper()
+    dst = to_code.strip().upper()
+    cache_key = f"BETWEEN#{src}#{dst}"
+
+    if shared_cache is not None:
+        cached = shared_cache.get_json(cache_key)
+        if isinstance(cached, Mapping) and isinstance(cached.get("trains"), list):
+            return list(cached["trains"]), str(cached.get("source") or "RAILRADAR_BETWEEN")
+
+    api_key = (
+        railradar_api_key
+        if railradar_api_key is not None
+        else os.environ.get("RAILRADAR_API_KEY", "").strip()
+    )
+    if allow_live and api_key:
+        fetcher = http_fetcher or _default_http_fetcher
+        url = f"{between_base_url.rstrip('/')}/{src}/{dst}"
+        try:
+            payload = fetcher(
+                "GET",
+                url,
+                {"Authorization": f"Bearer {api_key}"},
+                None,
+                min(float(timeout_secs), DEFAULT_LIVE_TIMEOUT_SECS),
+            )
+            data = payload.get("data") if isinstance(payload, Mapping) else None
+            trains = data.get("trains") if isinstance(data, Mapping) else None
+            if payload.get("success") is True and isinstance(trains, list):
+                if shared_cache is not None:
+                    shared_cache.put_json(
+                        cache_key,
+                        {"source": "RAILRADAR_BETWEEN", "trains": trains},
+                        DEFAULT_BETWEEN_CACHE_TTL_SECS,
+                    )
+                return list(trains), "RAILRADAR_BETWEEN"
+        except (HTTPError, URLError, TimeoutError, ValueError, OSError, KeyError):
+            pass
+
+    # Verified fixture fallback for SBC -> MAS (zero live calls)
+    if src == "SBC" and dst == "MAS" and fixture_path.is_file():
+        try:
+            fixture_payload = json.loads(fixture_path.read_text(encoding="utf-8"))
+            trains = (fixture_payload.get("data") or {}).get("trains") or []
+            if isinstance(trains, list) and trains:
+                return list(trains), "FIXTURE_BETWEEN"
+        except (OSError, ValueError):
+            pass
+
+    # Curated JSON fallback (zero live calls)
+    if fallback_routes_path.is_file():
+        try:
+            all_routes = json.loads(fallback_routes_path.read_text(encoding="utf-8"))
+            route_key = f"{src}#{dst}"
+            matched = [
+                r
+                for r in all_routes
+                if isinstance(r, Mapping)
+                and str(r.get("route_key", "")).strip().upper() == route_key
+                and str(r.get("mode", "")).strip().upper() == "TRAIN"
+            ]
+            if matched:
+                return matched, "CURATED_FALLBACK"
+        except (OSError, ValueError):
+            pass
+
+    return [], "CURATED_FALLBACK"

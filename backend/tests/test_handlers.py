@@ -301,28 +301,30 @@ def test_create_trip_validation_error():
     assert "Missing required field" in json.loads(resp["body"])["error"]
 
 
-def test_evaluate_all_handler_only_scans_active_trips():
-    svc, trips_tbl, mock_sns = _build_test_service()
+def test_evaluate_all_handler_only_scans_active_trips(monkeypatch):
+    from datetime import timedelta
 
-    # Create 1 active trip and 1 inactive trip
+    svc, trips_tbl, mock_sns = _build_test_service()
+    monkeypatch.setenv("LIVE_POLLING_ENABLED", "true")
+    future_arr = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
+    future_dep = (datetime.now(UTC) + timedelta(hours=2, minutes=30)).isoformat()
+
+    # Create 1 active LIVE trip and 1 inactive LIVE trip
     for tid, is_active in (("trip-active", True), ("trip-archived", False)):
-        create_trip_handler(
+        svc.repo.put_trip(
             {
-                "body": json.dumps(
-                    {
-                        "trip_id": tid,
-                        "leg1_train": "12302",
-                        "leg2_train": "22436",
-                        "leg1_scheduled_arrival": "2026-12-18T07:30:00Z",
-                        "leg2_scheduled_departure": "2026-12-18T08:55:00Z",
-                        "junction_code": "CNB",
-                        "destination_code": "BSB",
-                        "transfer_profile": "family_luggage",
-                        "active": is_active,
-                    }
-                )
-            },
-            service=svc,
+                "trip_id": tid,
+                "leg1_train": "12302",
+                "leg2_train": "22436",
+                "leg1_scheduled_arrival": future_arr,
+                "leg2_scheduled_departure": future_dep,
+                "junction_code": "CNB",
+                "destination_code": "BSB",
+                "transfer_profile": "family_luggage",
+                "telemetry_mode": "LIVE",
+                "active": is_active,
+                "last_notified_state": "SAFE",
+            }
         )
 
     # EventBridge scheduled event payload

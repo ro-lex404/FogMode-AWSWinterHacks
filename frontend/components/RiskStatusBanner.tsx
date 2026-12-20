@@ -56,7 +56,23 @@ export function RiskStatusBanner({
   telemetry,
 }: RiskStatusBannerProps) {
   const style = BANNER_STYLES[evaluation.risk_state];
+  const isDirect = trip.trip_type === "DIRECT";
   const cleanNote = telemetry.note ? formatTelemetryNote(telemetry.note) : "";
+  const effectiveDelay =
+    evaluation.reported_delay_mins + evaluation.staleness_penalty_mins;
+  const threshold = trip.delay_threshold_min ?? 30;
+  const headline = isDirect
+    ? evaluation.risk_state === "SAFE"
+      ? "Your direct train is running on schedule"
+      : evaluation.risk_state === "AT_RISK"
+      ? "Delay threshold crossed — backup options ready"
+      : "Severe delay — review alternate trains below"
+    : style.headline;
+  const subline = isDirect
+    ? evaluation.risk_state === "SAFE"
+      ? `Monitoring Train ${trip.leg2_train} against your ${threshold}m delay alert threshold.`
+      : `Effective delay (${formatMins(effectiveDelay)}m) has crossed your ${threshold}m threshold.`
+    : style.subline;
 
   return (
     <section
@@ -77,11 +93,11 @@ export function RiskStatusBanner({
               {style.badgeText}
             </span>
             <h2 className="font-serif text-2xl font-semibold tracking-tight text-[#1c1915]">
-              {style.headline}
+              {headline}
             </h2>
           </div>
 
-          <p className="text-sm text-[#564f44]">{style.subline}</p>
+          <p className="text-sm text-[#564f44]">{subline}</p>
 
           <JourneyTrack
             trip={trip}
@@ -108,19 +124,34 @@ export function RiskStatusBanner({
         <div className="flex shrink-0 flex-col gap-3 lg:w-64">
           <div className="tactile-recessed flex min-w-[225px] flex-row items-baseline justify-between gap-4 rounded-lg px-4 py-4 lg:flex-col lg:items-end lg:justify-center lg:gap-1.5">
             <span className="text-xs font-semibold uppercase tracking-wide text-[#6b6356]">
-              Time to Spare
+              {isDirect ? "Effective Delay" : "Time to Spare"}
             </span>
             <div className={`font-mono text-4xl font-bold tabular-nums ${style.marginColor}`}>
-              {formatMins(evaluation.margin_mins, { signed: true })}
+              {isDirect
+                ? formatMins(effectiveDelay, { signed: true })
+                : formatMins(evaluation.margin_mins, { signed: true })}
               <span className="ml-1 text-base font-normal text-[#6b6356]">min</span>
             </div>
             <div className="space-y-0.5 text-right font-mono text-[11px] text-[#3b362e]">
-              <div className="whitespace-nowrap">
-                Est. Arrival: {formatTimeIST(evaluation.effective_arrival)}
-              </div>
-              <div className="whitespace-nowrap text-[#6b6356]">
-                Next Train: {formatTimeIST(trip.leg2_scheduled_departure)}
-              </div>
+              {isDirect ? (
+                <>
+                  <div className="whitespace-nowrap">
+                    Threshold: {threshold}m delay
+                  </div>
+                  <div className="whitespace-nowrap text-[#6b6356]">
+                    Est. Dep: {formatTimeIST(evaluation.effective_arrival)}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="whitespace-nowrap">
+                    Est. Arrival: {formatTimeIST(evaluation.effective_arrival)}
+                  </div>
+                  <div className="whitespace-nowrap text-[#6b6356]">
+                    Next Train: {formatTimeIST(trip.leg2_scheduled_departure)}
+                  </div>
+                </>
+              )}
             </div>
           </div>
 

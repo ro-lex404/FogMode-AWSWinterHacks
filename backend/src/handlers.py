@@ -11,6 +11,13 @@ from datetime import datetime, timezone
 from typing import Any, Mapping, Optional
 
 try:
+    from .agent import build_rescue_brief
+    from .agent_tools import (
+        estimate_indicative_fare,
+        find_nearest_boarding_points,
+        find_next_connections,
+    )
+    from .cache import CacheBackend, build_default_cache
     from .engine import (
         DEFAULT_BASE_TRANSFER_MINS,
         EvaluationResult,
@@ -18,6 +25,7 @@ try:
         RiskState,
         TripEvaluationInput,
         evaluate_connection,
+        evaluate_direct_train,
     )
     from .notifier import AlertNotifier
     from .repository import TripRepository
@@ -31,6 +39,13 @@ try:
         get_telemetry_provider,
     )
 except ImportError:  # pragma: no cover - flat Lambda import fallback
+    from agent import build_rescue_brief  # type: ignore[no-redef]
+    from agent_tools import (  # type: ignore[no-redef]
+        estimate_indicative_fare,
+        find_nearest_boarding_points,
+        find_next_connections,
+    )
+    from cache import CacheBackend, build_default_cache  # type: ignore[no-redef]
     from engine import (  # type: ignore[no-redef]
         DEFAULT_BASE_TRANSFER_MINS,
         EvaluationResult,
@@ -38,6 +53,7 @@ except ImportError:  # pragma: no cover - flat Lambda import fallback
         RiskState,
         TripEvaluationInput,
         evaluate_connection,
+        evaluate_direct_train,
     )
     from notifier import AlertNotifier  # type: ignore[no-redef]
     from repository import TripRepository  # type: ignore[no-redef]
@@ -131,8 +147,17 @@ def _station_departure_to_fallback(
     )
 
 
+CORRIDOR_REPLAY_CHECKPOINTS: dict[str, tuple[str, str]] = {
+    "CNB#BSB": ("Tundla Jn (TDL)", "Delhi → Kanpur → Varanasi fog corridor replay."),
+    "CNB#LKO": ("Unnao Jn (ON)", "Kanpur → Lucknow shuttle fog corridor replay."),
+    "CNB#PRYJ": ("Fatehpur (FTP)", "Kanpur → Prayagraj Express fog corridor replay."),
+    "NDLS#JAT": ("Ambala Cantt Jn (UMB)", "New Delhi → Jammu winter fog corridor replay."),
+    "SBC#MAS": ("Approaching KSR Bengaluru (SBC)", "South India fixture replay — KSR Bengaluru (SBC) corridor."),
+}
+
+
 class FogModeService:
-    """Orchestrates repository, telemetry, domain engine, and SNS notifications."""
+    """Orchestrates repository, cache, telemetry, domain engine, agent, and SNS."""
 
     def __init__(
         self,
@@ -142,6 +167,7 @@ class FogModeService:
         replay_provider: Optional[ReplayTelemetryProvider] = None,
         live_provider: Optional[LiveTelemetryProvider] = None,
         station_cache: Optional[StationDepartureCache] = None,
+        shared_cache: Optional[CacheBackend] = None,
         station_departures_fetcher: Any = None,
     ) -> None:
         self.repo = repository or TripRepository()
@@ -151,6 +177,7 @@ class FogModeService:
             fallback_provider=self.replay_provider
         )
         self.station_cache = station_cache or StationDepartureCache()
+        self.shared_cache = shared_cache or build_default_cache()
         self._station_departures_fetcher = (
             station_departures_fetcher or fetch_station_departures
         )
@@ -162,6 +189,7 @@ class FogModeService:
         now: datetime,
         scenario_name: Optional[str] = None,
         allow_live_station_lookup: bool = False,
+        allow_agent_brief: bool = True,
     ) -> tuple[dict[str, Any], EvaluationResult, TelemetrySnapshot, dict[str, Any]]:
         mode = str(trip.get("telemetry_mode", "REPLAY")).upper()
         provider = get_telemetry_provider(
@@ -169,9 +197,13 @@ class FogModeService:
             replay_provider=self.replay_provider,
             live_provider=self.live_provider,
         )
+        trip_type = str(trip.get("trip_type") or "CONNECTION").strip().upper()
+        monitored_train = (
+            str(trip["leg2_train"]) if trip_type == "DIRECT" else str(trip["leg1_train"])
+        )
         replay_step = int(trip.get("replay_step", 0))
         snapshot = provider.get_train_status(
-            str(trip["leg1_train"]),
+            monitored_train,
             now=now,
             replay_step=replay_step,
             scenario_name=scenario_name,
@@ -179,17 +211,18 @@ class FogModeService:
 
         junction_code = str(trip["junction_code"]).strip().upper()
         destination_code = str(trip["destination_code"]).strip().upper()
+        route_key = f"{junction_code}#{destination_code}"
 
-        # Keep replay checkpoint copy corridor-aware so South India / non-North
-        # corridors never reference North India stations like Aligarh Jn (ALJN).
-        north_corridor_junctions = {"CNB", "NDLS", "PRYJ", "BSB", "LKO", "AGC"}
-        if mode == "REPLAY" and junction_code not in north_corridor_junctions:
-            if junction_code == "SBC":
-                snapshot = replace(
-                    snapshot,
-                    last_station="Approaching KSR Bengaluru (SBC)",
-                    note="South India fixture replay — KSR Bengaluru (SBC) corridor.",
-                )
+        # Distinct corridor-appropriate checkpoint names in REPLAY mode
+        if mode == "REPLAY":
+            if route_key in CORRIDOR_REPLAY_CHECKPOINTS:
+                if route_key == "SBC#MAS" or replay_step == 0:
+                    cp_station, cp_note = CORRIDOR_REPLAY_CHECKPOINTS[route_key]
+                    snapshot = replace(
+                        snapshot,
+                        last_station=cp_station,
+                        note=cp_note if route_key == "SBC#MAS" else snapshot.note,
+                    )
             else:
                 snapshot = replace(
                     snapshot,
@@ -197,31 +230,57 @@ class FogModeService:
                     note=f"Corridor replay simulation — {junction_code} → {destination_code}.",
                 )
 
-        route_key = f"{junction_code}#{destination_code}"
         curated_fallbacks = self.repo.get_fallbacks_for_route(route_key)
-        exclude_trains = (str(trip["leg1_train"]), str(trip["leg2_train"]))
-
-        base_input_kwargs: dict[str, Any] = dict(
-            leg1_scheduled_arrival=_parse_iso_dt(
-                str(trip["leg1_scheduled_arrival"]), "leg1_scheduled_arrival"
-            ),
-            leg2_scheduled_departure=_parse_iso_dt(
-                str(trip["leg2_scheduled_departure"]), "leg2_scheduled_departure"
-            ),
-            leg1_reported_delay_mins=snapshot.reported_delay_mins,
-            last_ping_timestamp=snapshot.last_ping_timestamp,
-            now=now,
-            transfer_profile=str(trip["transfer_profile"]),
-            base_transfer_mins=float(
-                trip.get("base_transfer_mins", DEFAULT_BASE_TRANSFER_MINS)
-            ),
-            last_notified_state=trip.get("last_notified_state"),
-            route_key=route_key,
-            candidate_fallbacks=curated_fallbacks,
-            exclude_train_numbers=exclude_trains,
-            final_destination=destination_code,
+        exclude_trains = (
+            (str(trip["leg2_train"]),)
+            if trip_type == "DIRECT"
+            else (str(trip["leg1_train"]), str(trip["leg2_train"]))
         )
-        evaluation = evaluate_connection(TripEvaluationInput(**base_input_kwargs))
+        delay_threshold = float(trip.get("delay_threshold_min", 30))
+
+        def _run_eval(live_routes: list[FallbackRoute]) -> EvaluationResult:
+            if trip_type == "DIRECT":
+                return evaluate_direct_train(
+                    scheduled_departure=_parse_iso_dt(
+                        str(trip["leg2_scheduled_departure"]),
+                        "leg2_scheduled_departure",
+                    ),
+                    reported_delay_mins=snapshot.reported_delay_mins,
+                    last_ping_timestamp=snapshot.last_ping_timestamp,
+                    now=now,
+                    delay_threshold_mins=delay_threshold,
+                    last_notified_state=trip.get("last_notified_state"),
+                    route_key=route_key,
+                    candidate_fallbacks=curated_fallbacks,
+                    live_station_departures=live_routes,
+                    exclude_train_numbers=exclude_trains,
+                    final_destination=destination_code,
+                )
+            return evaluate_connection(
+                TripEvaluationInput(
+                    leg1_scheduled_arrival=_parse_iso_dt(
+                        str(trip["leg1_scheduled_arrival"]), "leg1_scheduled_arrival"
+                    ),
+                    leg2_scheduled_departure=_parse_iso_dt(
+                        str(trip["leg2_scheduled_departure"]), "leg2_scheduled_departure"
+                    ),
+                    leg1_reported_delay_mins=snapshot.reported_delay_mins,
+                    last_ping_timestamp=snapshot.last_ping_timestamp,
+                    now=now,
+                    transfer_profile=str(trip["transfer_profile"]),
+                    base_transfer_mins=float(
+                        trip.get("base_transfer_mins", DEFAULT_BASE_TRANSFER_MINS)
+                    ),
+                    last_notified_state=trip.get("last_notified_state"),
+                    route_key=route_key,
+                    candidate_fallbacks=curated_fallbacks,
+                    live_station_departures=live_routes,
+                    exclude_train_numbers=exclude_trains,
+                    final_destination=destination_code,
+                )
+            )
+
+        evaluation = _run_eval([])
 
         # On-demand live station lookup ONLY in LIVE mode when AT_RISK/MISSED
         # (never in REPLAY simulator ticks or 5-min EventBridge polls)
@@ -240,14 +299,38 @@ class FogModeService:
                 live_routes = [
                     _station_departure_to_fallback(dep, route_key) for dep in live_deps
                 ]
-                evaluation = evaluate_connection(
-                    TripEvaluationInput(
-                        live_station_departures=live_routes,
-                        **base_input_kwargs,
-                    )
-                )
+                evaluation = _run_eval(live_routes)
 
-        alert_result = self.notifier.publish_transition_alert(trip, evaluation)
+        # Generate & cache Rescue Brief once per risk state when AT_RISK/MISSED or delay >= threshold
+        delay_threshold = float(trip.get("delay_threshold_min", 30))
+        should_brief = (
+            allow_agent_brief
+            and (
+                evaluation.risk_state in (RiskState.AT_RISK, RiskState.MISSED)
+                or evaluation.reported_delay_mins >= delay_threshold
+            )
+        )
+        existing_brief = trip.get("agent_brief")
+        agent_brief = existing_brief
+        if should_brief and (
+            not isinstance(existing_brief, Mapping)
+            or existing_brief.get("trigger_state") != evaluation.risk_state.value
+        ):
+            brief_trip = dict(trip)
+            brief_trip["last_evaluation"] = evaluation.to_dict()
+            brief_trip["current_state"] = evaluation.risk_state.value
+            agent_brief = build_rescue_brief(
+                brief_trip,
+                mode=mode,
+                include_live_lookup=(mode == "LIVE" and allow_live_station_lookup),
+                now=now,
+                shared_cache=self.shared_cache,
+            )
+
+        trip_for_alert = dict(trip)
+        if agent_brief is not None:
+            trip_for_alert["agent_brief"] = agent_brief
+        alert_result = self.notifier.publish_transition_alert(trip_for_alert, evaluation)
 
         now_iso = now.isoformat()
         updated_trip = dict(trip)
@@ -265,6 +348,7 @@ class FogModeService:
                 "data_source": snapshot.data_source,
                 "last_evaluation": evaluation.to_dict(),
                 "last_telemetry": snapshot.to_dict(),
+                "agent_brief": agent_brief,
                 "last_updated_at": now_iso,
             }
         )
@@ -280,15 +364,27 @@ class FogModeService:
         *,
         now: Optional[datetime] = None,
     ) -> dict[str, Any]:
-        required = (
-            "leg1_train",
-            "leg2_train",
-            "leg1_scheduled_arrival",
-            "leg2_scheduled_departure",
-            "junction_code",
-            "destination_code",
-            "transfer_profile",
-        )
+        trip_type = str(payload.get("trip_type") or "CONNECTION").strip().upper()
+        if trip_type not in ("CONNECTION", "DIRECT"):
+            raise ValueError("trip_type must be 'CONNECTION' or 'DIRECT'")
+
+        if trip_type == "DIRECT":
+            required = (
+                "leg2_train",
+                "leg2_scheduled_departure",
+                "junction_code",
+                "destination_code",
+            )
+        else:
+            required = (
+                "leg1_train",
+                "leg2_train",
+                "leg1_scheduled_arrival",
+                "leg2_scheduled_departure",
+                "junction_code",
+                "destination_code",
+                "transfer_profile",
+            )
         missing = [field for field in required if not payload.get(field)]
         if missing:
             raise ValueError(f"Missing required field(s): {', '.join(missing)}")
@@ -302,27 +398,41 @@ class FogModeService:
         if telemetry_mode not in ("REPLAY", "LIVE"):
             raise ValueError("telemetry_mode must be 'REPLAY' or 'LIVE'")
 
-        # Validate timestamps eagerly
-        leg1_arr = _parse_iso_dt(
-            str(payload["leg1_scheduled_arrival"]), "leg1_scheduled_arrival"
-        )
         leg2_dep = _parse_iso_dt(
             str(payload["leg2_scheduled_departure"]), "leg2_scheduled_departure"
         )
+        leg1_train = (
+            str(payload.get("leg1_train") or payload["leg2_train"]).strip()
+            if trip_type == "DIRECT"
+            else str(payload["leg1_train"]).strip()
+        )
+        leg1_arr = (
+            _parse_iso_dt(
+                str(payload.get("leg1_scheduled_arrival") or payload["leg2_scheduled_departure"]),
+                "leg1_scheduled_arrival",
+            )
+            if trip_type == "DIRECT"
+            else _parse_iso_dt(
+                str(payload["leg1_scheduled_arrival"]), "leg1_scheduled_arrival"
+            )
+        )
+        transfer_profile = str(payload.get("transfer_profile") or "solo_light").strip().lower()
 
         trip_record: dict[str, Any] = {
             "trip_id": trip_id,
+            "trip_type": trip_type,
             "user_email": str(payload.get("user_email", "")).strip(),
-            "leg1_train": str(payload["leg1_train"]).strip(),
+            "leg1_train": leg1_train,
             "leg2_train": str(payload["leg2_train"]).strip(),
             "leg1_scheduled_arrival": leg1_arr.isoformat(),
             "leg2_scheduled_departure": leg2_dep.isoformat(),
             "junction_code": str(payload["junction_code"]).strip().upper(),
             "destination_code": str(payload["destination_code"]).strip().upper(),
-            "transfer_profile": str(payload["transfer_profile"]).strip().lower(),
+            "transfer_profile": transfer_profile,
             "base_transfer_mins": float(
                 payload.get("base_transfer_mins", DEFAULT_BASE_TRANSFER_MINS)
             ),
+            "delay_threshold_min": float(payload.get("delay_threshold_min", 30)),
             "telemetry_mode": telemetry_mode,
             "replay_step": int(payload.get("replay_step", 0)),
             "active": bool(payload.get("active", True)),
@@ -427,15 +537,48 @@ class FogModeService:
         if ref_now.tzinfo is None:
             ref_now = ref_now.replace(tzinfo=timezone.utc)
 
+        live_polling_enabled = (
+            os.environ.get("LIVE_POLLING_ENABLED", "false").strip().lower() == "true"
+        )
+        if not live_polling_enabled:
+            return {
+                "evaluated_count": 0,
+                "skipped_reason": "LIVE_POLLING_ENABLED is false (quota safeguard)",
+                "notified_count": 0,
+                "evaluated_at": ref_now.isoformat(),
+                "results": [],
+            }
+
         active_trips = self.repo.list_active_trips()
         summaries: list[dict[str, Any]] = []
         notified_count = 0
+        skipped_replay = 0
+        skipped_stale = 0
 
         for trip in active_trips:
+            # Never poll REPLAY trips on EventBridge
+            if str(trip.get("telemetry_mode", "REPLAY")).upper() != "LIVE":
+                skipped_replay += 1
+                continue
+
+            # Skip completed/stale trips (>6h past scheduled Leg 2 departure)
+            try:
+                leg2_dep = _parse_iso_dt(
+                    str(trip.get("leg2_scheduled_departure", "")),
+                    "leg2_scheduled_departure",
+                )
+                if (ref_now - leg2_dep).total_seconds() > 6 * 3600:
+                    skipped_stale += 1
+                    continue
+            except ValueError:
+                skipped_stale += 1
+                continue
+
             persisted, evaluation, _, alert_result = self._evaluate_and_persist(
                 trip,
                 now=ref_now,
                 allow_live_station_lookup=False,
+                allow_agent_brief=False,
             )
             if evaluation.notification.should_notify:
                 notified_count += 1
@@ -452,9 +595,136 @@ class FogModeService:
 
         return {
             "evaluated_count": len(summaries),
+            "skipped_replay": skipped_replay,
+            "skipped_stale": skipped_stale,
             "notified_count": notified_count,
             "evaluated_at": ref_now.isoformat(),
             "results": summaries,
+        }
+
+    def agent_assist(
+        self,
+        payload: Mapping[str, Any],
+        *,
+        now: Optional[datetime] = None,
+    ) -> dict[str, Any]:
+        ref_now = now or datetime.now(timezone.utc)
+        if ref_now.tzinfo is None:
+            ref_now = ref_now.replace(tzinfo=timezone.utc)
+
+        trip_id = payload.get("trip_id")
+        trip: dict[str, Any] = {}
+        if trip_id:
+            fetched = self.repo.get_trip(str(trip_id))
+            if fetched is None:
+                raise LookupError(f"Trip '{trip_id}' not found")
+            trip = dict(fetched)
+        else:
+            trip = {
+                "junction_code": str(payload.get("junction_code") or "").strip().upper(),
+                "destination_code": str(payload.get("destination_code") or "").strip().upper(),
+                "earliest_iso": payload.get("earliest_iso"),
+                "current_state": "ON_DEMAND"
+                if (payload.get("junction_code") and payload.get("destination_code"))
+                else "NO_TRIP",
+                "telemetry_mode": str(payload.get("telemetry_mode") or "REPLAY").upper(),
+            }
+
+        user_lat = float(payload["user_lat"]) if payload.get("user_lat") is not None else None
+        user_lng = float(payload["user_lng"]) if payload.get("user_lng") is not None else None
+        question = str(payload.get("question")).strip() if payload.get("question") else None
+        include_live = bool(payload.get("include_live_lookup", False))
+        mode = str(trip.get("telemetry_mode") or "REPLAY").upper()
+
+        return build_rescue_brief(
+            trip,
+            mode=mode,
+            user_lat=user_lat,
+            user_lng=user_lng,
+            question=question,
+            include_live_lookup=include_live,
+            now=ref_now,
+            shared_cache=self.shared_cache,
+        )
+
+    def get_routes_between(
+        self,
+        from_code: str,
+        to_code: str,
+        *,
+        earliest_iso: Optional[str] = None,
+        now: Optional[datetime] = None,
+        http_fetcher: Any = None,
+    ) -> dict[str, Any]:
+        src = from_code.strip().upper()
+        dst = to_code.strip().upper()
+        if not re.fullmatch(r"[A-Z0-9]{2,6}", src) or not re.fullmatch(
+            r"[A-Z0-9]{2,6}", dst
+        ):
+            raise ValueError("Invalid 'from' or 'to' station code")
+
+        ref_now = now or datetime.now(timezone.utc)
+        if ref_now.tzinfo is None:
+            ref_now = ref_now.replace(tzinfo=timezone.utc)
+        earliest_dt = (
+            _parse_iso_dt(earliest_iso, "earliest_iso") if earliest_iso else ref_now
+        )
+
+        conns = find_next_connections(
+            src,
+            dst,
+            earliest_dt,
+            allow_live=True,
+            limit=8,
+            shared_cache=self.shared_cache,
+            http_fetcher=http_fetcher,
+        )
+
+        direct_trains: list[dict[str, Any]] = []
+        source_tag = "NONE"
+        for c in conns:
+            source_tag = str(c.get("source") or source_tag)
+            fare = estimate_indicative_fare(
+                float(c.get("distance_km") or 0.0),
+                str(c.get("train_type") or "Mail/Express"),
+            )
+            direct_trains.append(
+                {
+                    "train_number": c["train_number"],
+                    "train_name": c["train_name"],
+                    "train_type": c["train_type"],
+                    "departure_iso": c["departure_iso"],
+                    "arrival_iso": c["arrival_iso"],
+                    "departure_label": c["departure_label"],
+                    "arrival_label": c["arrival_label"],
+                    "date_label": c["date_label"],
+                    "duration_min": c["duration_min"],
+                    "distance_km": c["distance_km"],
+                    "run_days": c["run_days"],
+                    "source": c["source"],
+                    "fare": fare,
+                }
+            )
+
+        nearest_destination_hubs: list[dict[str, Any]] = []
+        if not direct_trains:
+            raw_hubs = find_nearest_boarding_points(dst, limit=4)
+            nearest_destination_hubs = [
+                {
+                    "code": h["code"],
+                    "name": h["name"],
+                    "distance_km": h["distance_km"],
+                }
+                for h in raw_hubs
+                if h["code"] != dst
+            ][:3]
+
+        return {
+            "from_code": src,
+            "to_code": dst,
+            "source": source_tag,
+            "direct_trains": direct_trains,
+            "nearest_destination_hubs": nearest_destination_hubs,
         }
 
     def get_station_departures(
@@ -607,6 +877,49 @@ def get_station_departures_handler(
         return _response(400, {"error": "Missing path parameter 'station_code'"})
     try:
         result = svc.get_station_departures(station_code)
+        return _response(200, result)
+    except ValueError as exc:
+        return _response(400, {"error": str(exc)})
+
+
+def agent_assist_handler(
+    event: Mapping[str, Any],
+    context: Any = None,
+    *,
+    service: Optional[FogModeService] = None,
+) -> dict[str, Any]:
+    """Lambda handler for POST /agent/assist (grounded Rescue & Support Agent)."""
+    svc = service or _get_service()
+    try:
+        payload = _parse_json_body(event)
+        result = svc.agent_assist(payload)
+        return _response(200, result)
+    except LookupError as exc:
+        return _response(404, {"error": str(exc)})
+    except ValueError as exc:
+        return _response(400, {"error": str(exc)})
+
+
+def get_routes_between_handler(
+    event: Mapping[str, Any],
+    context: Any = None,
+    *,
+    service: Optional[FogModeService] = None,
+) -> dict[str, Any]:
+    """Lambda handler for GET /routes/between?from=SRC&to=DST."""
+    svc = service or _get_service()
+    qs = event.get("queryStringParameters") or {}
+    from_code = str(qs.get("from") or "").strip()
+    to_code = str(qs.get("to") or "").strip()
+    earliest_iso = qs.get("earliest_iso")
+    if not from_code or not to_code:
+        return _response(400, {"error": "Missing required query params 'from' and 'to'"})
+    try:
+        result = svc.get_routes_between(
+            from_code,
+            to_code,
+            earliest_iso=str(earliest_iso) if earliest_iso else None,
+        )
         return _response(200, result)
     except ValueError as exc:
         return _response(400, {"error": str(exc)})
