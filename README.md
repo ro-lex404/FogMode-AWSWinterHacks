@@ -26,36 +26,36 @@ Fog Mode monitors both **2-leg connections** (`Incoming Train → Junction → C
 
 ```mermaid
 flowchart LR
-    U["Passenger Browser"] --> AMP["AWS Amplify\n(Next.js 15 Static Export)"]
-    AMP -->|"HTTPS (NEXT_PUBLIC_API_URL)"| APIGW["Amazon API Gateway\n(HTTP API + CORS)"]
-    AMP -.->|"Keyless, Fail-Silent"| OM["Open-Meteo\nLive Visibility"]
+    U["Passenger Browser"] --> AMP["AWS Amplify<br/>Next.js 15 Static Export"]
+    AMP -->|"HTTPS"| APIGW["Amazon API Gateway<br/>HTTP API + CORS"]
+    AMP -.->|"Keyless, Fail-Silent"| OM["Open-Meteo<br/>Live Visibility"]
 
-    APIGW -->|"POST /trips · GET /trips/{id}\nPOST /trips/{id}/step · POST /evaluate-all\nGET /routes/between · GET /stations/{code}/departures\nPOST /agent/assist"| L["AWS Lambda\n(Python 3.13)"]
-    EB["Amazon EventBridge\nrate(5 minutes) · Disabled by Default"] -.->|"Guarded by\nLIVE_POLLING_ENABLED"| L
+    APIGW -->|"7 REST Routes"| L["AWS Lambda<br/>Python 3.13"]
+    EB["Amazon EventBridge<br/>rate 5m - Disabled"] -.->|"Guarded by flag"| L
 
-    L <-->|"PAY_PER_REQUEST"| DDB_T[("DynamoDB\nFogModeTrips")]
-    L -->|"Query JUNCTION#DEST"| DDB_F[("DynamoDB\nFogModeFallbacks")]
-    L <-->|"TTL Cache (15m / 24h)"| DDB_C[("DynamoDB\nFogModeCache")]
-    L -->|"State Transitions Only\n(Hysteresis)"| SNS["Amazon SNS\nEmail Alerts"]
+    L <-->|"PAY_PER_REQUEST"| DDB_T[("DynamoDB<br/>FogModeTrips")]
+    L -->|"Query Route Key"| DDB_F[("DynamoDB<br/>FogModeFallbacks")]
+    L <-->|"TTL 15m / 24h"| DDB_C[("DynamoDB<br/>FogModeCache")]
+    L -->|"Transitions Only"| SNS["Amazon SNS<br/>Email Alerts"]
 
     subgraph TEL["Hybrid Telemetry & Schedule Lookup"]
-        LIVE["RailRadar API\n(4s Timeout)"]
-        REPLAY["Replay Simulator\n(Deterministic Corridors)"]
-        LIVE -.->|"On error / REPLAY"| REPLAY
+        LIVE["RailRadar API<br/>4s Timeout"]
+        REPLAY["Replay Simulator<br/>Deterministic Corridors"]
+        LIVE -.->|"Fallback"| REPLAY
     end
 
     subgraph AGENT["Rescue Agent Synthesizer Chain"]
-        TOOLS["4 Grounded Python Tools\n(Next Trains · Fare Est. · Hubs · FAQ)"]
-        BR["Amazon Bedrock\nNova Micro"]
-        GEM["Gemini Flash-Lite\n(REST API)"]
-        DET["Deterministic\nFallback"]
+        TOOLS["4 Grounded Python Tools<br/>Trains, Fares, Hubs, FAQ"]
+        BR["Amazon Bedrock<br/>Nova Micro"]
+        GEM["Gemini Flash-Lite<br/>REST API"]
+        DET["Deterministic<br/>Fallback"]
         TOOLS --> BR
-        BR -.->|"Disabled / Failure"| GEM
-        GEM -.->|"No Key / 429 / Error"| DET
+        BR -.->|"Disabled / Error"| GEM
+        GEM -.->|"No Key / 429"| DET
     end
 
-    L --> TEL
-    L --> AGENT
+    L --> LIVE
+    L --> TOOLS
 ```
 
 ### Quota & Cost Safeguards
