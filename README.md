@@ -1,88 +1,144 @@
 # Fog Mode — Winter Train Connection Risk Monitor
 
-**AWS Winter Hacks (Dec 17–20, 2026)** · 100% AWS Free Tier Serverless Architecture
+**AWS Winter Hacks** · Serverless Full-Stack Rail Protection on AWS Free Tier
 
-> *"Is my two-leg winter train connection at risk given patchy fog telemetry and my transfer constraints—and what is my next reachable backup train or bus?"*
+> *Know if winter fog will break your train connection — or severely delay your direct train — before you're stranded.*
 
----
+Fog Mode monitors both **2-leg connections** (`Incoming Train → Junction → Connecting Train`) and **single direct trains** (`Boarding → Destination`), accounts for personal transfer buffers and patchy fog telemetry, suppresses alert fatigue with hysteresis, and triggers a grounded **Rescue & Support Agent** with next catchable trains, indicative fare ranges, and alternate boarding hubs.
 
-## 1. Problem & Why Raw Train Tracking Isn't Enough
-
-During North India winter fog, standard train-tracking apps fail passengers taking two-leg journeys (`Train A → Junction → Train B`) in three ways:
-
-1. **Raw delay ≠ real transfer feasibility:** A 30-minute delay is fine for a solo backpacker (`+10 min` buffer), tight for a family with luggage (`+25 min`), and a guaranteed miss for an elderly/wheelchair passenger (`+35 min`) or an inter-station cab transfer (`+50 min`).
-2. **Patchy fog telemetry lies by omission:** Trains frequently stop reporting live GPS/NTES pings for 30–60 minutes in dense fog corridors. Treating a 48-minute-old ping as "on time" gives passengers false confidence until it's too late.
-3. **Alert fatigue vs. missed connections:** Naive threshold polling spams passengers every 5 minutes when a train hovers around the 20-minute boundary.
-
-**Fog Mode** is an event-driven AWS application that turns noisy winter telemetry into a clear **SAFE / AT RISK / MISSED** verdict, exposes a transparent time-to-spare breakdown, suppresses duplicate/flapping alerts via hysteresis, and immediately attaches the **next 2 reachable trains or buses** when a connection is threatened.
+- **Live App:** https://main.d2ewjrwre20kc6.amplifyapp.com/
+- **Stack:** Next.js 15 (static export on AWS Amplify) · API Gateway HTTP API · AWS Lambda (Python 3.13) · DynamoDB (`PAY_PER_REQUEST` + TTL cache) · Amazon SNS · EventBridge · RailRadar · Open-Meteo · Bedrock Nova Micro / Gemini Flash-Lite
 
 ---
 
-## 2. Architecture
+## Features
+
+- **Plan by Destination (Zero-Friction Entry):** Pick `From` and `To` stations from a searchable 407-station pan-India catalog (with legacy city aliases) to query real direct trains via cached RailRadar `/between` lookups.
+- **I Have a Ticket:** Supports both **2-Leg Connection** and **Single Direct Train** monitoring, plus a client-side **Paste IRCTC SMS** extractor.
+- **Live Junction Visibility:** Fail-silent, keyless **Open-Meteo** visibility pill (`Clear` / `Mist` / `Dense Fog`) with an interactive popover explaining Indian Railways G&SR fog speed caps (`30–60 km/h`).
+- **Tactile Instrument UI:** Custom animated Train-in-Fog SVG hero scene (`prefers-reduced-motion` aware), 2-leg schematic `JourneyTrack`, and a 220-vertex Survey of India `CorridorMiniMap`.
+- **Hybrid Rescue & Support Agent (`POST /agent/assist`):** Automatically activates on `AT_RISK`, `MISSED`, or when delay crosses the user's configured threshold (default `30 min`). Answers questions via a floating **Ask Fog Mode** drawer grounded in 4 deterministic Python tools.
+- **Actionable Rescue Hub:** One-click **Copy Rescue Plan** summary plus external deep links for ConfirmTkt (`/train-seat-availability/{number}` and `/rbooking/`), IRCTC Train Search, IRCTC Retiring Rooms (`rr.irctc.co.in`), redBus, Google Maps directions, and nearby hotels.
+
+---
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    U["Passenger Browser"] --> AMP["AWS Amplify\n(Next.js App Router)"]
+    U["Passenger Browser"] --> AMP["AWS Amplify\n(Next.js 15 Static Export)"]
     AMP -->|"HTTPS (NEXT_PUBLIC_API_URL)"| APIGW["Amazon API Gateway\n(HTTP API + CORS)"]
+    AMP -.->|"Keyless, Fail-Silent"| OM["Open-Meteo\nLive Visibility"]
 
-    APIGW -->|"POST /trips\nGET /trips/{id}\nPOST /trips/{id}/step\nPOST /evaluate-all"| L["AWS Lambda\n(Python 3.12 + Pure Domain Engine)"]
-    EB["Amazon EventBridge\nSchedule: rate(5 minutes)"] -->|"Poll Active Trips"| L
+    APIGW -->|"POST /trips · GET /trips/{id}\nPOST /trips/{id}/step · POST /evaluate-all\nGET /routes/between · GET /stations/{code}/departures\nPOST /agent/assist"| L["AWS Lambda\n(Python 3.13)"]
+    EB["Amazon EventBridge\nrate(5 minutes) · Disabled by Default"] -.->|"Guarded by\nLIVE_POLLING_ENABLED"| L
 
     L <-->|"PAY_PER_REQUEST"| DDB_T[("DynamoDB\nFogModeTrips")]
     L -->|"Query JUNCTION#DEST"| DDB_F[("DynamoDB\nFogModeFallbacks")]
-    L -->|"State Transition Only\n(Hysteresis)"| SNS["Amazon SNS\nEmail Alerts"]
+    L <-->|"TTL Cache (15m / 24h)"| DDB_C[("DynamoDB\nFogModeCache")]
+    L -->|"State Transitions Only\n(Hysteresis)"| SNS["Amazon SNS\nEmail Alerts"]
 
-    subgraph TEL["Hybrid TelemetryProvider (4s Timeout)"]
-        LIVE["LiveTelemetryProvider\n(RailRadar API / Lokox)"]
-        CACHE["In-Memory Cache\n(FALLBACK_CACHE)"]
-        REPLAY["ReplayTelemetryProvider\n(Deterministic Fog Timeline)"]
-        LIVE -.->|"On timeout / error"| CACHE
-        CACHE -.->|"Cold cache"| REPLAY
+    subgraph TEL["Hybrid Telemetry & Schedule Lookup"]
+        LIVE["RailRadar API\n(4s Timeout)"]
+        REPLAY["Replay Simulator\n(Deterministic Corridors)"]
+        LIVE -.->|"On error / REPLAY"| REPLAY
+    end
+
+    subgraph AGENT["Rescue Agent Synthesizer Chain"]
+        TOOLS["4 Grounded Python Tools\n(Next Trains · Fare Est. · Hubs · FAQ)"]
+        BR["Amazon Bedrock\nNova Micro"]
+        GEM["Gemini Flash-Lite\n(REST API)"]
+        DET["Deterministic\nFallback"]
+        TOOLS --> BR
+        BR -.->|"Disabled / Failure"| GEM
+        GEM -.->|"No Key / 429 / Error"| DET
     end
 
     L --> TEL
+    L --> AGENT
 ```
 
-- **Zero Paid Services / Free Tier Only:** API Gateway HTTP API, Python 3.12 Lambdas, DynamoDB (`PAY_PER_REQUEST`), EventBridge 5-minute schedule, Amazon SNS, and AWS Amplify. No RDS, no NAT Gateway, no paid IRCTC keys.
+### Quota & Cost Safeguards
+- **DynamoDB `FogModeCache` (TTL):** Caches RailRadar `/trains/between` responses for **24 hours** (`BETWEEN#{from}#{to}`) and `/stations/{code}/live` departures for **15 minutes** (`STN_LIVE#{code}`).
+- **EventBridge Guard:** `EvaluateAllSchedule` is set to `Enabled: false` and `LIVE_POLLING_ENABLED` defaults to `"false"` so background polling never drains the RailRadar free-tier quota.
+- **No Paid `/fare` Calls:** Fare ranges are computed deterministically from distance and train type and clearly labeled as indicative estimates.
 
 ---
 
-## 3. The Hard Part (Engineering Highlights)
+## Core Engineering Highlights
 
-All domain math lives in pure, `boto3`-free Python ([backend/src/engine.py](backend/src/engine.py)) and is verified by **49/49 passing `pytest` tests** ([backend/tests/](backend/tests/)):
+All domain logic lives in pure, `boto3`-free Python ([`backend/src/engine.py`](backend/src/engine.py)) covered by **72/72 passing `pytest` tests**:
 
-1. **Dynamic Transfer Buffer:**
-   - `transfer_buffer = base_junction_mins + profile_modifier` (`solo_light: +10m`, `family_luggage: +25m`, `elderly_wheelchair: +35m`, `inter_station_cab: +50m`).
-2. **Staleness Penalty (Patchy Telemetry Handling):**
-   - `telemetry_age_mins = now - last_ping_timestamp`
-   - If `age <= 15m`: `penalty = 0` (`HIGH` confidence)
-   - If `age > 15m`: `penalty = min(45, (age - 15) * 0.75)` (`DEGRADED` for `15–45m`, `STALE` for `> 45m`)
-3. **Connection Margin & Risk State:**
-   - `effective_arrival = leg1_scheduled_arrival + reported_delay + staleness_penalty`
-   - `margin_mins = (leg2_scheduled_departure - effective_arrival) - transfer_buffer`
-   - `>= 20m` → `SAFE` · `0..19.9m` → `AT_RISK` · `< 0m` → `MISSED`
-4. **Stateful Debouncing & 5-Minute Recovery Hysteresis:**
-   - Fires Amazon SNS **only** on worsening transitions (`SAFE → AT_RISK`, `SAFE → MISSED`, `AT_RISK → MISSED`) or true recovery to `SAFE` with `margin >= +25m` (5-minute deadband prevents flapping alerts around `+20m`).
-   - Duplicate states are suppressed and explicitly shown in the UI's **Alert History**.
-5. **Cross-Midnight Fallback Rollover:**
-   - Daily `"HH:MM"` fallback timetables automatically roll over to `+1 day` when a delayed late-night train arrives near or past midnight, always returning the **next 2 reachable trains/buses** departing `>= effective_arrival + transfer_buffer`.
-6. **Hybrid Live + Replay Telemetry with Explicit `data_source` Badges:**
-   - Supports live RailRadar (`GET /v1/trains/{number}/live` via `RAILRADAR_API_KEY`) and Lokox (`POST /api/v1/train/live/status`) with a strict 4-second timeout and graceful fallback to cache or deterministic replay, surfacing `LIVE_API`, `FALLBACK_CACHE`, or `REPLAY_SIMULATION` in every API response and UI banner.
+1. **Dynamic Transfer Buffer:** `10m` base + passenger profile (`solo_light: +10m`, `family_luggage: +25m`, `elderly_wheelchair: +35m`, `inter_station_cab: +50m`).
+2. **Staleness Penalty (Patchy Telemetry):** When live ping age exceeds `15 min`, adds `min(45, (age - 15) * 0.75)` to prevent false confidence during GPS/NTES dropouts.
+3. **Connection & Direct-Train Risk Math:**
+   - **2-Leg Connection:** `margin_mins = (leg2_departure - effective_arrival) - transfer_buffer` (`>= 20m` → `SAFE`, `0..19.9m` → `AT_RISK`, `< 0m` → `MISSED`).
+   - **Direct Train:** Evaluates `effective_delay = reported_delay + staleness_penalty` against `delay_threshold_min` (default `30m`).
+4. **Anti-Spam Hysteresis:** Amazon SNS emails fire only on worsening transitions or recovery to `SAFE` with a `+25m` margin deadband (`5m` hysteresis), preventing flapping alerts.
+5. **Cross-Midnight Rollover & Live Clock Floor:** Late-night departures roll cleanly past midnight in IST (`+05:30`). In `LIVE` mode, Rescue Agent suggestions floor `earliest_dt` to `max(trip_earliest_dt, now_ist)` so past departures are never recommended.
+6. **PII-Free Agent Context:** Emails, `trip_id`, and raw GPS coordinates are stripped before invoking Bedrock or Gemini.
 
 ---
 
-## 4. Local Development Quickstart
+## Project Structure
 
-### Backend (In-Memory Local Server, No AWS Account Needed)
+```text
+├── amplify.yml                  # AWS Amplify monorepo build config (appRoot: frontend, output: out)
+├── infra/
+│   └── template.yaml            # AWS SAM stack (HTTP API, 7 Python 3.13 Lambdas, 3 DynamoDB tables, SNS)
+├── backend/
+│   ├── data/                    # stations.json (407 hubs) & fallback_routes.json
+│   ├── scripts/
+│   │   └── seed_fallbacks.py    # Idempotent DynamoDB fallback route seeder
+│   ├── src/
+│   │   ├── agent.py             # Rescue & Support Agent orchestrator (Bedrock -> Gemini -> Deterministic)
+│   │   ├── agent_tools.py       # 4 grounded deterministic Python tools
+│   │   ├── cache.py             # DynamoDB TTL cache + in-memory fallback
+│   │   ├── engine.py            # Pure risk, staleness, buffer, and hysteresis engine
+│   │   ├── handlers.py          # AWS Lambda route handlers
+│   │   ├── models.py            # Dataclasses & validation
+│   │   ├── notifier.py          # Amazon SNS formatter (with offline DRY_RUN)
+│   │   ├── repository.py        # DynamoDB Decimal/float persistence + in-memory fallback
+│   │   └── telemetry.py         # RailRadar live, /between, /stations/live, & Replay providers
+│   ├── tests/                   # 72 pytest tests + verified RailRadar fixtures
+│   └── local_server.py          # Zero-dependency local HTTP dev server (in-memory + DRY_RUN SNS)
+└── frontend/
+    ├── app/                     # Next.js 15 App Router (page.tsx, globals.css, icon.svg)
+    ├── components/              # Tactile UI components (HeroTrainScene, CorridorMiniMap, JourneyTrack,
+    │                            # TripSetupForm, RiskStatusBanner, VisibilityPill, RescueAgentCard,
+    │                            # FallbackRoutesList, RescueActionsCard, SupportAgentDrawer, ArchitectureModal)
+    ├── data/                    # stations.json & simplified Survey of India outline (indiaOutline.ts)
+    └── lib/                     # API client, IST time helpers, Open-Meteo visibility, TypeScript types
+```
+
+---
+
+## API Reference
+
+| Method | Path | Description |
+| :--- | :--- | :--- |
+| `POST` | `/trips` | Create a `CONNECTION` or `DIRECT` trip and optionally subscribe an SNS email |
+| `GET` | `/trips/{trip_id}` | Fetch current risk evaluation, breakdown, backups, and cached agent brief |
+| `POST` | `/trips/{trip_id}/step` | Advance replay simulation or trigger an on-demand status refresh |
+| `POST` | `/evaluate-all` | Evaluate active trips (guarded by `LIVE_POLLING_ENABLED`) |
+| `GET` | `/routes/between?from=X&to=Y` | Cached direct trains lookup (24h TTL) + nearest destination hubs |
+| `GET` | `/stations/{code}/departures` | On-demand live station departures proxy (15m TTL) |
+| `POST` | `/agent/assist` | Rescue brief & conversational FAQ assistant grounded in Python tools |
+
+---
+
+## Local Development
+
+### Backend
 ```powershell
-# Optional: copy .env.example to .env and add RAILRADAR_API_KEY for live train queries
 Copy-Item .env.example .env
+# Add optional RAILRADAR_API_KEY and GEMINI_API_KEY to .env (never committed)
 
 python backend/local_server.py
-# Listening on http://127.0.0.1:8000 (seeded fallbacks + offline SNS DRY_RUN)
+# Listening on http://127.0.0.1:8000 (in-memory DB + offline SNS DRY_RUN)
 ```
 
-### Frontend (Next.js App Router)
+### Frontend
 ```powershell
 cd frontend
 npm ci
@@ -90,12 +146,12 @@ npm run dev
 # Opens http://localhost:3000 (defaults NEXT_PUBLIC_API_URL to http://localhost:8000)
 ```
 
-### Run Tests & Build Checks
+### Verification Checks
 ```powershell
-# Backend unit + handler + fixture tests (49 tests)
+# Backend tests (72 tests)
 python -m pytest -p no:httpbin -v backend/tests/
 
-# Frontend typecheck, lint, and production build
+# Frontend typecheck, lint, and static export build (outputs frontend/out/)
 cd frontend
 npm run typecheck
 npm run lint
@@ -104,48 +160,52 @@ npm run build
 
 ---
 
-## 5. Step-by-Step AWS Deployment Guide
+## AWS Deployment Guide
 
-### Step 1: Build & Deploy Serverless Backend (AWS SAM)
+### 1. Build & Deploy Serverless Backend (AWS SAM)
 ```powershell
 sam build -t infra/template.yaml
 sam deploy --guided --template-file .aws-sam/build/template.yaml
 ```
-- Stack name: e.g. `fog-mode`
-- Region: e.g. `ap-south-1`
-- Optional parameter `RailRadarApiKey`: paste your key (hidden with `NoEcho: true`) or leave blank to use Lokox/Replay.
-- Note the CloudFormation **Outputs** printed at the end:
-  - `ApiBaseUrl`
-  - `TripsTableName`
-  - `FallbacksTableName`
-  - `AlertsTopicArn`
+Provide the following CloudFormation parameters when prompted:
+- **Stack Name:** `fog-mode`
+- **AWS Region:** `ap-south-1`
+- **`RailRadarApiKey`** *(NoEcho, optional)*: Your RailRadar key for live telemetry & `/between` lookups.
+- **`GeminiApiKey`** *(NoEcho, optional)*: Your Gemini API key for Rescue Agent synthesis (leave blank to use the deterministic grounded engine).
+- **`GeminiModel`** *(default: `gemini-3.5-flash-lite`)*: Keep default unless overriding.
 
-### Step 2: Seed Curated Fallback Routes into DynamoDB
-Run the idempotent seeder using the `FallbacksTableName` output:
+Note the CloudFormation **Outputs**:
+- `ApiBaseUrl`
+- `TripsTableName`
+- `FallbacksTableName`
+- `CacheTableName`
+- `AlertsTopicArn`
+
+To update **only** the API keys on an already-deployed stack later without re-running `--guided`:
+```powershell
+sam build -t infra/template.yaml
+sam deploy --template-file .aws-sam/build/template.yaml --stack-name fog-mode --region ap-south-1 --resolve-s3 --capabilities CAPABILITY_IAM --parameter-overrides "RailRadarApiKey=<YOUR_KEY> GeminiApiKey=<YOUR_GEMINI_KEY> GeminiModel=gemini-3.5-flash-lite"
+```
+
+### 2. Seed Curated Fallback Routes (One-Time / Idempotent)
 ```powershell
 python backend/scripts/seed_fallbacks.py --table-name <FallbacksTableName> --region ap-south-1
 ```
 
-### Step 3: Confirm Amazon SNS Email Subscription
-When you create a trip with an email address (or subscribe via AWS Console on `AlertsTopicArn`), open the **"AWS Notification - Subscription Confirmation"** email and click **Confirm subscription** so live SNS alerts deliver during your demo.
+### 3. Confirm Amazon SNS Email Subscription
+When you create a trip with an email address (or subscribe via the AWS Console on `AlertsTopicArn`), click **Confirm subscription** in the confirmation email from AWS Notifications.
 
-### Step 4: Deploy Frontend on AWS Amplify
-1. Push this repository to GitHub (`.env`, `node_modules/`, `.next/`, `.aws-sam/` are ignored by `.gitignore`).
-2. In **AWS Amplify Console** → **Create new app** → Connect your GitHub repo.
-3. Amplify auto-detects [amplify.yml](amplify.yml) (`appRoot: frontend`, Node 20, `.next` SSR build).
-4. Under **Environment variables**, add:
-   - `NEXT_PUBLIC_API_URL` = `<ApiBaseUrl>` (from Step 1, e.g. `https://xxxx.execute-api.ap-south-1.amazonaws.com/prod`)
-5. Click **Save and deploy**.
+### 4. Deploy Frontend on AWS Amplify
+1. Push your commits to GitHub (`.env`, `frontend/.next/`, `frontend/out/`, and `.aws-sam/` are ignored by `.gitignore`).
+2. In **AWS Amplify Console**, connect the repository; Amplify detects [`amplify.yml`](amplify.yml) (`appRoot: frontend`, static export `out/`).
+3. Under **Environment variables**, confirm:
+   - `NEXT_PUBLIC_API_URL` = `<ApiBaseUrl>` (e.g., `https://xxxx.execute-api.ap-south-1.amazonaws.com/prod`)
+4. Trigger a deploy (Amplify auto-deploys on pushes to `main`).
 
 ---
 
-## 6. 2-Minute Demo Script (YouTube Submission)
+## Data Attribution
 
-| Time | Screen / Action | Talking Point |
-| :--- | :--- | :--- |
-| **0:00 – 0:20** | Landing view (`TripSetupForm`) | *"Raw train delay apps don't tell you if you'll make your connecting train in winter fog. Fog Mode evaluates your real transfer margin under patchy GPS telemetry."* Click **Delhi → Kanpur → Varanasi (Family & Luggage +25m)**. |
-| **0:20 – 0:40** | Hero Banner (`SAFE`, `+45 min`) + Connection Time Breakdown | Highlight IST times, `REPLAY_SIMULATION` / `Signal Fresh` badge, and how scheduled layover minus delay and transfer buffer leaves `+45m` spare. |
-| **0:40 – 1:05** | Bottom **Hackathon Demo Simulator** → Click **Next Fog Event** (`FOG_SPIKE`) | Status flips to **AT RISK** (`+18 min`). Point out the **Next Reachable Backup Trains & Buses** hero cards (`10:15 AM IST` Chauri Chaura Express & `11:00 AM IST` UPSRTC Bus) and **Alert History** showing **Alert Sent**. |
-| **1:05 – 1:30** | Click **Next Fog Event** (`TELEMETRY_DROPOUT`), then click again (`MISSED_CONNECTION`) | First click: 48-minute ping dropout triggers **Signal Stale** + **Signal Uncertainty Buffer** (`−24.8m`), flipping to **MISSED** and firing a second SNS alert. Second click: still **MISSED**, so **Alert History** displays **Duplicate Alert Skipped** (hysteresis anti-spam in action). |
-| **1:30 – 1:55** | Click **Next Fog Event** (`RECOVERED`), then toggle **LIVE** | Recovery clears the `+25m` hysteresis band → **SAFE** + recovery alert. Flip to **LIVE** to show real RailRadar telemetry (`LIVE_API` badge) with graceful fallback if offline. |
-| **1:55 – 2:10** | Quick flash of `infra/template.yaml` / Architecture diagram | *"100% AWS Free Tier serverless: Amplify, HTTP API Gateway, Python 3.12 Lambdas, DynamoDB, EventBridge 5-min polling, and SNS—backed by 49 automated tests."* |
+- **India Outline & Station Coordinates:** Simplified Survey of India composite boundary and railway station dataset derived from [DataMeet](https://github.com/datameet/maps) (CC BY 4.0).
+- **Live Weather Visibility:** [Open-Meteo](https://open-meteo.com/) (keyless public forecast API).
+- **Live Rail Telemetry & Schedules:** [RailRadar](https://railradar.in/) (when `RAILRADAR_API_KEY` is configured).
