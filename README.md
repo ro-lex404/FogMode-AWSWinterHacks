@@ -7,6 +7,7 @@
 Fog Mode monitors both **2-leg connections** (`Incoming Train → Junction → Connecting Train`) and **single direct trains** (`Boarding → Destination`), accounts for personal transfer buffers and patchy fog telemetry, suppresses alert fatigue with hysteresis, and triggers a grounded **Rescue & Support Agent** with next catchable trains, indicative fare ranges, and alternate boarding hubs.
 
 - **Live App:** https://main.d2ewjrwre20kc6.amplifyapp.com/
+- **Youtube Video** https://www.youtube.com/watch?v=ox_i6DzNzsM
 - **Stack:** Next.js 15 (static export on AWS Amplify) · API Gateway HTTP API · AWS Lambda (Python 3.13) · DynamoDB (`PAY_PER_REQUEST` + TTL cache) · Amazon SNS · EventBridge · RailRadar · Open-Meteo · Bedrock Nova Micro / Gemini Flash-Lite
 
 ---
